@@ -1,0 +1,50 @@
+[
+ {
+  "kategori": "Tidur",
+  "judul": "Berapa jam tidur yang cukup?",
+  "ringkas": "Remaja 8–10 jam, dewasa muda 7–9 jam",
+  "isi": "Remaja biasanya butuh sekitar 8–10 jam per malam, dewasa 7–9 jam. Tidur kurang dari itu secara rutin berkaitan dengan sulit fokus, mood mudah turun, dan daya ingat melemah. Hitung mundur dari jam bangun kuliahmu untuk menentukan jam tidur."
+ },
+ {
+  "kategori": "Tidur",
+  "judul": "Jadwal tidur yang konsisten",
+  "ringkas": "Jam tidur dan bangun yang mirip tiap hari",
+  "isi": "Tubuh punya jam biologis. Tidur dan bangun di jam yang mirip, termasuk akhir pekan, membuat kamu lebih cepat mengantuk di malam hari dan lebih segar di pagi hari. Usahakan selisihnya tidak lebih dari satu jam."
+ },
+ {
+  "kategori": "Tidur",
+  "judul": "Layar, kafein, dan tidur",
+  "ringkas": "Kurangi layar dan kafein sebelum tidur",
+  "isi": "Cahaya layar dan notifikasi menunda rasa kantuk. Letakkan ponsel 30–60 menit sebelum tidur. Kopi, teh pekat, dan minuman berenergi sebaiknya dihentikan sekitar 6 jam sebelum tidur."
+ },
+ {
+  "kategori": "Aktivitas",
+  "judul": "Target bergerak seminggu",
+  "ringkas": "Sekitar 150 menit aktivitas sedang per minggu",
+  "isi": "Pedoman WHO menyarankan sedikitnya 150 menit aktivitas fisik intensitas sedang per minggu untuk dewasa, dan rata-rata 60 menit per hari untuk anak dan remaja. Jalan cepat, bersepeda, dan naik tangga semuanya dihitung."
+ },
+ {
+  "kategori": "Aktivitas",
+  "judul": "Terlalu lama duduk di kelas dan kos",
+  "ringkas": "Jeda 3–5 menit tiap 30–60 menit",
+  "isi": "Duduk berjam-jam saat kuliah atau mengerjakan tugas membuat badan kaku dan energi turun. Berdiri, peregangan, atau jalan singkat tiap 30–60 menit sudah membantu."
+ },
+ {
+  "kategori": "Aktivitas",
+  "judul": "Olahraga dan kualitas tidur",
+  "ringkas": "Gerak di siang hari membuat tidur lebih nyenyak",
+  "isi": "Aktivitas rutin berkaitan dengan tidur yang lebih dalam. Olahraga intens sebaiknya selesai 2–3 jam sebelum tidur, sedangkan jalan santai sore hari aman untuk hampir semua orang."
+ },
+ {
+  "kategori": "Tidur",
+  "judul": "Tidur siang yang pas",
+  "ringkas": "Cukup 10–20 menit sebelum jam 3 sore",
+  "isi": "Tidur siang singkat membantu fokus tanpa mengganggu tidur malam. Hindari tidur siang lebih dari 30 menit atau terlalu sore."
+ },
+ {
+  "kategori": "Aktivitas",
+  "judul": "Gerak ringan di sela tugas",
+  "ringkas": "Peregangan, naik tangga, jalan ke kampus",
+  "isi": "Tidak harus ke gym. Pilih tangga daripada lift, jalan kaki ke kantin, atau peregangan leher dan bahu setiap selesai satu bab bacaan."
+ }
+]
