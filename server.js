@@ -1,7 +1,6 @@
 require("dotenv").config();
 const fs = require("fs"), path = require("path");
-const express = require("express"), cookieParser = require("cookie-parser"), jwt = require("jsonwebtoken");
-const rateLimit = require("express-rate-limit"), { Pool } = require("pg"), { OAuth2Client } = require("google-auth-library");
+const express = require("express");
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/, DATE = /^\d{4}-\d{2}-\d{2}$/;
 const GENDER = ["Perempuan", "Laki-laki", "Tidak ingin menyebut"];
@@ -23,17 +22,27 @@ function cleanPrefs(b, old) {
 const artOf = b => { const k = str(b.kategori, 20), j = str(b.judul, 120), r = str(b.ringkas, 200), i = str(b.isi, 2000); return KAT.includes(k) && j && r && i ? [k, j, r, i] : null; };
 const dur = (a, b) => { const m = x => +x.slice(0, 2) * 60 + +x.slice(3, 5); return (((m(b) - m(a)) % 1440) + 1440) % 1440 / 60; };
 
-function createApp({ pool, verify, secret, clientId, adminEmails = [], secure = false }) {
+function createApp({ pool, verify, secret, clientId, adminEmails = [], secure = false } = {}) {
   const app = express();
   app.disable("x-powered-by"); app.set("trust proxy", 1);
-  app.use(express.json({ limit: "20kb" }), cookieParser());
   app.use((q, r, n) => { r.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups"); r.set("X-Content-Type-Options", "nosniff"); n(); });
+  app.use("/api", (q, r, n) => { r.set("Cache-Control", "no-store"); n(); });
+  // Mode tamu tidak pernah menerima catatan atau membuat sesi di server.
+  if (!pool || !verify || !secret || !clientId) {
+    app.get("/api/config", (q, r) => r.json({ googleClientId: "" }));
+    app.get("/api/me", (q, r) => r.json({ user: null }));
+    app.use("/api", (q, r) => r.status(503).json({ error: "Layanan akun tidak tersedia. Gunakan mode tamu di perangkat ini." }));
+    app.use(express.static(path.join(__dirname, "public")));
+    return app;
+  }
+  const cookieParser = require("cookie-parser"), jwt = require("jsonwebtoken"), rateLimit = require("express-rate-limit");
+  app.use(express.json({ limit: "20kb" }), cookieParser());
   // Perlindungan CSRF sederhana: semua permintaan yang mengubah data wajib membawa header khusus
   app.use("/api", (q, r, n) => (["GET", "HEAD"].includes(q.method) || q.get("x-restify") === "1") ? n() : r.status(403).json({ error: "Permintaan ditolak." }));
 
   const role = u => adminEmails.includes(u.email.toLowerCase()) ? "admin" : "user";
   const pub = u => ({ id: String(u.id), nama: u.nama, email: u.email, foto: u.foto, usia: u.usia, gender: u.gender, kontak: u.kontak, keluhan: u.keluhan, profileDone: u.profile_done, prefs: u.prefs || {}, role: role(u) });
-  const h = f => (q, r, n) => f(q, r, n).catch(e => { console.error(e); r.status(500).json({ error: "Terjadi kesalahan server." }); });
+  const h = f => (q, r, n) => f(q, r, n).catch(() => { console.error("Permintaan API gagal.", q.method, q.route?.path); r.status(500).json({ error: "Terjadi kesalahan server." }); });
   const load = async q => {
     const t = q.cookies.rs; if (!t) return null;
     try { const { uid } = jwt.verify(t, secret); return (await pool.query("SELECT * FROM users WHERE id=$1", [uid])).rows[0] || null; } catch (e) { return null; }
@@ -139,15 +148,38 @@ async function initDb(pool) {
 }
 module.exports = { createApp, initDb };
 
-if (require.main === module) {
-  const { DATABASE_URL, GOOGLE_CLIENT_ID, SESSION_SECRET, ADMIN_EMAILS = "", PGSSL, PORT = 3000, NODE_ENV } = process.env;
-  if (!DATABASE_URL || !SESSION_SECRET) { console.error("Isi DATABASE_URL dan SESSION_SECRET di file .env"); process.exit(1); }
-  if (!GOOGLE_CLIENT_ID) console.warn("PERINGATAN: GOOGLE_CLIENT_ID belum diisi, tombol Masuk dengan Google tidak akan tampil.");
-  const pool = new Pool({ connectionString: DATABASE_URL, ssl: PGSSL === "1" ? { rejectUnauthorized: false } : undefined });
+async function configureApp() {
+  const { DATABASE_URL, GOOGLE_CLIENT_ID = "", SESSION_SECRET = "", ADMIN_EMAILS = "", PGSSL, NODE_ENV } = process.env;
+  const missing = [];
+  if (!DATABASE_URL?.trim()) missing.push("DATABASE_URL");
+  if (!/^\d+(?:-[a-z0-9]+)?\.apps\.googleusercontent\.com$/i.test(GOOGLE_CLIENT_ID)) missing.push("GOOGLE_CLIENT_ID");
+  if (SESSION_SECRET.trim().length < 32 || /^(ganti|contoh|change[-_ ]?me|replace|your[-_ ]|example|placeholder)/i.test(SESSION_SECRET.trim())) missing.push("SESSION_SECRET");
+  if (missing.length) {
+    console.warn("Mode tamu aktif. Lengkapi " + missing.join(", ") + " untuk mengaktifkan akun Google. Gunakan SESSION_SECRET acak minimal 32 karakter.");
+    return createApp();
+  }
+  const { Pool } = require("pg");
+  let pool;
+  try {
+    pool = new Pool({ connectionString: DATABASE_URL, connectionTimeoutMillis: 4000, ssl: PGSSL === "1" ? { rejectUnauthorized: false } : undefined });
+    pool.on("error", () => console.warn("Koneksi PostgreSQL terputus. Periksa layanan database."));
+    await initDb(pool);
+  } catch {
+    if (pool) await pool.end().catch(() => {});
+    console.warn("Mode tamu aktif. PostgreSQL belum siap. Periksa koneksi dan izin skema, lalu mulai ulang Restify untuk mengaktifkan akun Google.");
+    return createApp();
+  }
+  const { OAuth2Client } = require("google-auth-library");
   const client = new OAuth2Client(GOOGLE_CLIENT_ID);
   const verify = async t => (await client.verifyIdToken({ idToken: t, audience: GOOGLE_CLIENT_ID })).getPayload();
-  initDb(pool).then(() => {
-    createApp({ pool, verify, secret: SESSION_SECRET, clientId: GOOGLE_CLIENT_ID, adminEmails: ADMIN_EMAILS.toLowerCase().split(",").map(s => s.trim()).filter(Boolean), secure: NODE_ENV === "production" })
-      .listen(PORT, () => console.log(`Restify berjalan di http://localhost:${PORT}`));
-  }).catch(e => { console.error("Gagal terhubung ke database:", e.message); process.exit(1); });
+  return createApp({ pool, verify, secret: SESSION_SECRET, clientId: GOOGLE_CLIENT_ID, adminEmails: ADMIN_EMAILS.toLowerCase().split(",").map(s => s.trim()).filter(Boolean), secure: NODE_ENV === "production" });
+}
+
+if (require.main === module) {
+  const { PORT = 3000, HOST } = process.env;
+  configureApp().then(app => {
+    const server = app.listen(Number(PORT), HOST, () => {
+      console.log(`Restify berjalan di http://${HOST || "localhost"}:${server.address().port}`);
+    });
+  });
 }

@@ -1,43 +1,40 @@
 # Restify
 
-Website pencatatan tidur dan aktivitas. Login **hanya dengan akun Google (Gmail)**, data tersimpan di **PostgreSQL**.
+[Buka Restify](https://restify-ruang-sehat.niftyanvil9.chatgpt.site) untuk membaca artikel, mencatat tidur dan aktivitas, serta melihat ringkasannya. Siapa pun yang memiliki tautan bisa langsung menggunakan situs tanpa masuk.
 
-## Struktur
-- `server.js` API Express (login Google, profil, catatan harian, admin)
-- `schema.sql` skema database (dibuat otomatis saat server start)
-- `public/index.html` website
-- `test.js` uji integrasi (`npm test`)
+## Menyimpan catatan
 
-## 1. Siapkan database
-Dengan Docker: `docker compose up -d` (user, password, dan database: `restify`).
-Atau pakai PostgreSQL sendiri lalu atur `DATABASE_URL`.
+- Situs publik menyimpan jurnal dan pengaturan di profil browser yang sedang digunakan. Orang lain yang memakai profil yang sama bisa membacanya. Catatan tidak tersinkron antarperangkat.
+- Buka **Ruangku → Data saya → Unduh data (JSON)** untuk menyimpan salinan. Di bagian yang sama, kamu bisa menghapus data dari browser. Menghapus data situs atau menutup sesi privat bisa menghilangkan catatan.
+- Jurnal tamu dan jurnal akun server disimpan terpisah. Masuk ke akun tidak mengunggah jurnal tamu.
 
-## 2. Buat Google OAuth Client ID
-1. Buka https://console.cloud.google.com/apis/credentials, buat **OAuth client ID** tipe **Web application**.
-2. Di **Authorized JavaScript origins** tambahkan `http://localhost:3000` (dan domain produksi Anda, wajib HTTPS).
-3. Salin Client ID. Tidak perlu client secret.
+## Menjalankan di komputer
 
-## 3. Jalankan
+Buka `index.html` di folder utama untuk mencoba mode tamu. Pertahankan folder `public` di sampingnya agar gaya, foto, dan skrip bisa dimuat. Untuk penyimpanan yang konsisten gunakan tautan publik atau jalankan aplikasi lewat HTTP.
+
+Dengan Node.js 18 atau lebih baru, buka terminal di folder yang berisi `package.json`, lalu jalankan
+
+```sh
+npm ci
+npm start
 ```
-cp .env.example .env     # isi GOOGLE_CLIENT_ID, SESSION_SECRET, ADMIN_EMAILS
-npm install
-npm start                # buka http://localhost:3000
-```
-Buka lewat `http://localhost:3000`, bukan dengan klik dua kali `index.html`, karena login butuh server.
 
-## Fitur dinamis
-- **Gerbang login**: setelah welcome screen, pengguna wajib masuk dengan Google.
-- **Ruangku**: setiap pengguna mengatur nama panggilan, motto, warna aksen, mode tampilan, target tidur dan aktivitas, serta blok Beranda. Disimpan di kolom `users.prefs` (JSONB). Pengguna juga bisa mengunduh datanya dan menghapus akunnya sendiri.
-- **Artikel edukasi** disimpan di tabel `articles` (terisi otomatis dari `seed-articles.json`) dan dikelola admin dari dashboard. Dashboard admin bersifat global, bukan milik pengguna.
+Buka [localhost pada port 3000](http://localhost:3000). Server Express melayani `public/index.html`. Mode tamu tetap tersedia jika pengaturan akun belum lengkap atau PostgreSQL tidak dapat terhubung saat server dimulai.
 
-## Admin
-Email yang ada di `ADMIN_EMAILS` otomatis menjadi admin setelah masuk dengan Google.
+## Akun Google dan PostgreSQL opsional
 
-## Keamanan
-- Token Google diverifikasi di server (`google-auth-library`), email wajib terverifikasi.
-- Sesi memakai cookie `httpOnly` bertanda tangan (7 hari). Di produksi set `NODE_ENV=production` agar cookie `secure` dan pakai HTTPS.
-- Perubahan data wajib membawa header `x-restify: 1` (perlindungan CSRF dasar), query memakai parameter terikat.
-- Tidak ada kata sandi yang disimpan. Data kesehatan bersifat sensitif: batasi akses database dan buat cadangan berkala.
+1. Gunakan PostgreSQL sendiri atau jalankan `docker compose up -d` untuk database pengembangan. Kredensial contoh Docker hanya untuk komputer pengembangan.
+2. Jika belum ada `.env`, buat salinan dari `.env.example`. Atur `DATABASE_URL` untuk database yang akan digunakan dan isi `SESSION_SECRET` dengan nilai acak minimal 32 karakter. Simpan berkas ini secara privat.
+3. Buat OAuth Client ID jenis aplikasi web di [Google Cloud](https://console.cloud.google.com/apis/credentials). Daftarkan `http://localhost:3000` sebagai origin JavaScript yang diizinkan dan isi `GOOGLE_CLIENT_ID` dengan ID klien. Untuk beberapa admin, pisahkan alamat di `ADMIN_EMAILS` dengan koma.
+4. Jalankan ulang `npm start`. Server akan menyiapkan tabel dari `schema.sql` dan artikel awal dari `seed-articles.json`. Setelah masuk, catatan akun disimpan di PostgreSQL. Untuk server produksi gunakan HTTPS, origin yang sesuai dan `NODE_ENV=production`.
 
-## Chatbot
-Chatbot bawaan berbasis aturan. Untuk model AI, isi `CHAT_API` di `public/index.html` dengan URL backend Anda.
+**Pengujian** — Gunakan `npm test` hanya dengan `DATABASE_URL` yang menunjuk ke database uji terpisah yang datanya boleh dihapus. Skrip `test.js` menjalankan `TRUNCATE users CASCADE` dan menggunakan simulasi verifikasi Google.
+
+## Foto dan konten
+
+Beranda, delapan artikel, dan galeri memuat 13 foto. Lihat [daftar fotografer dan lisensi](KREDIT-FOTO.md). Foto, logo, dan font berada di `public/assets`. Pemetaan foto dan contoh kegiatan per judul ada di `public/bacaan.js`. Penyimpanan jurnal tamu ditangani oleh `public/jurnal.js`.
+
+## Versi publik
+
+Di dalam arsip unduhan Restify, folder `web-publik` memuat salinan situs statis yang dapat diunggah ke hosting statis. Gunakan isi folder tersebut saja untuk penerbitan publik. Berkas server, konfigurasi privat, dan data pengguna tidak dibutuhkan di sana.
+
