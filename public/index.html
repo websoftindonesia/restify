@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Restify – Tidur lebih baik, bergerak lebih sering</title>
+<link rel="icon" type="image/png" href="assets/ikon.png">
+<meta name="theme-color" content="#2F78B5">
+<meta name="description" content="Catat pola tidur dan aktivitas harian, lihat perkembanganmu, dan baca tips untuk mahasiswa dan remaja.">
+<link rel="preload" as="font" href="assets/jakarta.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/lari-pagi.jpg?v=batur">
+<style>
+:root{--bg:#EDF6F9;--surf:#FFFFFF;--ink:#163D5C;--mute:#46647A;--line:#CFE3EA;--acc:#2F78B5;--onacc:#fff;--moon:#66C6C9;--mint:#25998A;--warn:#C2493D;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1C2E;--surf:#112A42;--ink:#E7F3F9;--mute:#A2BDCE;--line:#244560;--acc:#6DB5E6;--onacc:#0A1C2E;--moon:#66C6C9;--mint:#62D4BE;--warn:#FF8A7A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0A1C2E;--surf:#112A42;--ink:#E7F3F9;--mute:#A2BDCE;--line:#244560;--acc:#6DB5E6;--onacc:#0A1C2E;--moon:#66C6C9;--mint:#62D4BE;--warn:#FF8A7A;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 Figtree,system-ui,sans-serif;min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surf);z-index:10}
+h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1.1;margin:0 0 .5em;letter-spacing:-.02em}
+h1{font-size:clamp(2.4rem,7vw,4.6rem);font-weight:800}h2{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:700}h3{font-size:1.15rem;font-weight:700}
+p{margin:0 0 1em;max-width:62ch}a{color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--surf);border-bottom:1px solid var(--line);z-index:20}
+.bar{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:.7rem 1.2rem}
+.brand{font:800 1.3rem "Bricolage Grotesque",sans-serif;color:var(--ink);text-decoration:none;display:flex;gap:.5rem;align-items:center}
+.brand i{width:1.3rem;height:1.3rem;border-radius:50%;background:var(--moon);box-shadow:inset -.45rem -.1rem 0 0 var(--surf),inset -.5rem -.1rem 0 .15rem var(--moon)}
+nav ul{list-style:none;display:flex;gap:.2rem;margin:0;padding:0}
+nav a{display:block;padding:.45rem .8rem;border-radius:2rem;text-decoration:none;color:var(--mute);font-weight:600;font-size:.95rem}
+nav a:hover{color:var(--ink)}nav a[aria-current=page]{background:var(--acc);color:var(--onacc)}
+#burger{display:none;background:none;border:1px solid var(--line);color:var(--ink);border-radius:.6rem;padding:.4rem .7rem;font:inherit;cursor:pointer}
+@media(max-width:1040px){#burger{display:block}nav{position:absolute;left:0;right:0;top:100%;background:var(--surf);border-bottom:1px solid var(--line);display:none;padding:.5rem 1rem 1rem}nav.open{display:block}nav ul{flex-direction:column}}
+main{max-width:1100px;margin:auto;padding:2.5rem 1.2rem 4rem}
+.view[hidden]{display:none}
+.view{animation:in .25s ease}@keyframes in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.view{animation:none}}
+.hero{display:grid;gap:2rem;grid-template-columns:1.2fr 1fr;align-items:center;min-height:60vh}
+@media(max-width:1040px){.hero{grid-template-columns:1fr}}
+.sky{background:var(--sky);color:#fff;border-radius:1.5rem;padding:1.6rem;position:relative;overflow:hidden}
+.sky::before{content:"";position:absolute;right:1.4rem;top:1.2rem;width:4.5rem;height:4.5rem;border-radius:50%;background:var(--moon);box-shadow:inset -1.6rem -.4rem 0 0 var(--sky),inset -1.8rem -.4rem 0 .5rem var(--moon)}
+.sky label{display:block;font-weight:600;margin:3rem 0 .4rem}.sky output{font:800 3.2rem "Bricolage Grotesque",sans-serif;display:block;line-height:1}
+.sky input[type=range]{width:100%;accent-color:var(--moon)}.sky p{margin:.8rem 0 0;color:#CDE4F0}
+.btn{display:inline-block;background:var(--acc);color:var(--onacc);border:0;border-radius:.7rem;padding:.7rem 1.2rem;font:600 1rem Figtree,sans-serif;cursor:pointer;text-decoration:none}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1rem}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:1rem;padding:1.3rem}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.stat b{display:block;font:800 2.4rem "Bricolage Grotesque",sans-serif;line-height:1.1}.stat span{color:var(--mute);font-size:.9rem}
+form{display:grid;gap:.9rem;max-width:520px}
+label.f{display:grid;gap:.3rem;font-weight:600;font-size:.92rem}
+input,select,textarea{font:inherit;padding:.6rem .7rem;border:1px solid var(--line);border-radius:.6rem;background:var(--bg);color:var(--ink);width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.chk{display:flex;gap:.6rem;font-size:.9rem;color:var(--mute);align-items:flex-start}.chk input{width:auto;margin-top:.3rem}
+.tabs{display:flex;gap:.4rem;margin-bottom:1rem}.tabs button{border:1px solid var(--line);background:none;color:var(--ink);padding:.5rem 1rem;border-radius:2rem;font:600 .95rem Figtree,sans-serif;cursor:pointer}.tabs button[aria-selected=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.msg{margin-top:.5rem;font-weight:600;color:var(--mint)}.msg.err{color:var(--warn)}
+details{background:var(--surf);border:1px solid var(--line);border-radius:1rem;padding:1rem 1.2rem;margin-bottom:.7rem}
+summary{cursor:pointer;font-weight:700;display:flex;justify-content:space-between;gap:1rem}summary small{color:var(--mute);font-weight:500}
+details p{margin:.8rem 0 0}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:480px;font-size:.93rem}th,td{text-align:left;padding:.55rem .7rem;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600}
+.tag{display:inline-block;padding:.1rem .6rem;border-radius:2rem;border:1px solid var(--line);font-size:.8rem;color:var(--mute)}
+.tip{border-left:4px solid var(--moon);padding:.6rem 1rem;background:var(--surf);border-radius:0 .7rem .7rem 0;margin-bottom:.6rem}
+.tip.good{border-color:var(--mint)}.tip.bad{border-color:var(--warn)}
+ol.flow{list-style:none;padding:0;margin:0;display:grid;gap:.6rem;counter-reset:s}
+ol.flow li{counter-increment:s;display:flex;gap:.8rem;align-items:center}ol.flow li::before{content:counter(s);flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center;font-weight:700}
+.gate{text-align:center;padding:3rem 1rem}.gate p{margin-inline:auto}
+dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:.5rem 1.2rem}dt{color:var(--mute)}dd{margin:0}
+@media(max-width:560px){dl{grid-template-columns:1fr}dt{margin-top:.5rem}}
+svg text{fill:var(--mute);font:11px Figtree,sans-serif}
+footer{text-align:center;color:var(--mute);font-size:.85rem;padding:0 1rem 2rem}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.4}
+main,footer{position:relative;z-index:1}
+.w{display:inline-block;opacity:0;transform:translateY(.7em);animation:wr .8s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes wr{to{opacity:1;transform:none}}
+.view.on .grid>*,.view.on details,.view.on .tip,.view.on .flip,.view.on .flow li{animation:up .55s backwards;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes up{from{opacity:0;transform:translateY(20px)}}
+.card,.btn,.chip{transition:transform .2s,box-shadow .2s,border-color .2s}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 30px -16px var(--acc);border-color:var(--acc)}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.96)}
+svg rect{transform-box:fill-box;transform-origin:bottom;animation:grow .8s backwards}@keyframes grow{from{transform:scaleY(0)}}
+#tt{margin-left:auto;margin-right:.6rem;width:2.3rem;height:2.3rem;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font-size:1rem;transition:transform .4s}#tt:hover{transform:rotate(180deg)}
+#toast{position:fixed;left:50%;bottom:1.5rem;transform:translate(-50%,200%);background:var(--ink);color:var(--bg);padding:.7rem 1.3rem;border-radius:2rem;z-index:99;transition:transform .4s cubic-bezier(.2,.8,.2,1);font-weight:600}#toast.show{transform:translate(-50%,0)}
+.cf{position:fixed;top:-14px;width:8px;height:13px;z-index:99;pointer-events:none;animation:fall 1.8s ease-in forwards}@keyframes fall{to{transform:translate(var(--x),105vh) rotate(720deg);opacity:.3}}
+.breath{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:center}@media(max-width:680px){.breath{grid-template-columns:1fr}}
+.orbw{display:grid;place-items:center;height:240px;background:var(--sky);border-radius:1.2rem;position:relative}
+.orb{width:80px;height:80px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--moon),var(--acc));box-shadow:0 0 50px var(--acc);transition:transform 4s ease-in-out}
+.orbw b{position:absolute;bottom:1rem;color:#fff;font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem}
+.sec{margin-top:3.5rem}
+.flip{perspective:900px;height:160px;padding:0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.fi{position:relative;display:block;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}.flip[aria-pressed=true] .fi{transform:rotateY(180deg)}
+.fi>span{position:absolute;inset:0;backface-visibility:hidden;border-radius:1rem;padding:1.1rem;display:flex;align-items:center;border:1px solid var(--line);font-weight:600}
+.ft{background:var(--surf)}.fb{background:var(--acc);color:var(--onacc);transform:rotateY(180deg)}
+.chip{display:inline-block;padding:.5rem 1rem;border-radius:2rem;border:1px solid var(--line);background:var(--surf);font-weight:600}.chip.best{background:var(--mint);color:#fff;border-color:var(--mint)}.chip:hover{transform:scale(1.05)}
+.meter{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:.8rem}.meter i{display:block;height:100%;width:0;background:var(--moon);border-radius:9px;transition:width 1.2s .3s}.view.on .meter i{width:var(--w)}
+.flow li{cursor:pointer;padding:.5rem .7rem;border-radius:.8rem;transition:background .2s}.flow li:hover{background:var(--surf)}
+ol.flow li.done::before{content:"";background:var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/60% no-repeat}.flow li.done span{text-decoration:line-through;color:var(--mute)}
+.feat h3{display:flex;gap:.6rem;align-items:center}.feat i{font-style:normal;font-size:1.6rem}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+.ic{width:1.25em;height:1.25em;vertical-align:-.25em;flex:none}
+#tt{display:grid;place-items:center}#tt .ic{width:1.2rem;height:1.2rem}
+.tile{display:grid;place-items:center;width:3.4rem;height:3.4rem;border-radius:1rem;background:var(--ink);color:var(--bg);flex:none}.tile .ic{width:2rem;height:2rem}
+.stat b .ic{width:.8em;height:.8em;vertical-align:-.1em}
+.chip .ic{margin-right:.2rem}
+.tw{animation:tw 3s ease-in-out infinite alternate}@keyframes tw{from{opacity:.15}}
+body{font-weight:500}
+h1,h2{font-family:"Archivo Black","Bricolage Grotesque",sans-serif;font-weight:400;letter-spacing:-.035em;line-height:1.02}
+h1{font-size:clamp(2.6rem,8vw,5.4rem)}h2{font-size:clamp(2rem,5vw,3.2rem)}h3{font-weight:800}
+nav a,.btn,summary,label.f,.tabs button{font-weight:700}
+.stat b{font-size:2.8rem;font-weight:800}
+.card,details,.tip{border-width:2px}
+.btn{border:2px solid var(--ink);border-radius:.6rem;box-shadow:4px 4px 0 var(--ink)}.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}.btn:active{transform:none;box-shadow:0 0 0 var(--ink)}
+.btn.alt{border:2px solid var(--ink)}
+:root{--mute:#3E5C72}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--mute:#B7D2E0}}
+:root[data-theme="dark"]{--mute:#B7D2E0}
+footer{text-align:left;font-size:1rem;padding:0;background:var(--surf);border-top:2px solid var(--ink);color:var(--ink)}
+.fw{max-width:1100px;margin:auto;padding:2.5rem 1.2rem 1.5rem;display:grid;gap:2rem;grid-template-columns:1.2fr .7fr 1.6fr}@media(max-width:760px){.fw{grid-template-columns:1fr}}
+footer h3{margin-bottom:.7rem}footer ul{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}footer ul a{color:var(--ink);font-weight:600;text-decoration:none}footer ul a:hover{text-decoration:underline;text-decoration-thickness:2px}
+.soc{display:flex;gap:.6rem;margin-top:1rem}.soc a{display:grid;place-items:center;width:2.9rem;height:2.9rem;border:2px solid var(--ink);border-radius:50%;color:var(--ink);transition:transform .25s,background .25s,color .25s}.soc a:hover{background:var(--ink);color:var(--bg);transform:translateY(-4px) rotate(-8deg)}.soc .ic{width:1.4rem;height:1.4rem}
+.map{display:inline-flex;gap:.5rem;align-items:center;font-weight:700;color:var(--ink);border:2px solid var(--ink);border-radius:.6rem;padding:.5rem .9rem;text-decoration:none;box-shadow:3px 3px 0 var(--ink);transition:transform .2s,box-shadow .2s}.map:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}.map .ic{width:1.4rem;height:1.4rem}
+.fb2{max-width:1100px;margin:auto!important;padding:1rem 1.2rem 1.6rem;border-top:2px solid var(--line);color:var(--mute);font-size:.88rem}
+.loc iframe{display:block;width:100%;height:210px;border:2px solid var(--ink);border-radius:.8rem;margin:.2rem 0 1rem;background:var(--bg)}.loc small{color:var(--mute)}
+.gt{position:relative;display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:grab;padding:.3rem .2rem 1rem;-webkit-overflow-scrolling:touch}.gt::-webkit-scrollbar{display:none}.gt.dr{cursor:grabbing;scroll-snap-type:none}
+.gs{flex:0 0 min(82%,640px);scroll-snap-align:center;position:relative;border:2px solid var(--ink);border-radius:1.2rem;overflow:hidden;margin:0;background:var(--surf)}
+.gs img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.gs figcaption{position:absolute;left:0;right:0;bottom:0;padding:2.5rem 1.1rem .9rem;background:linear-gradient(transparent,rgba(7,32,58,.88));color:#fff;font-weight:700}
+.gn{display:flex;align-items:center;gap:.6rem}
+.gn>button{display:grid;place-items:center;width:2.8rem;height:2.8rem;border-radius:50%;border:2px solid var(--ink);background:var(--surf);color:var(--ink);cursor:pointer;transition:transform .2s,background .2s,color .2s}.gn>button:hover{background:var(--ink);color:var(--bg);transform:scale(1.08)}
+.gd{display:flex;gap:.5rem;margin-left:.6rem}.gd button{width:.8rem;height:.8rem;padding:0;border-radius:1rem;border:2px solid var(--ink);background:none;cursor:pointer;transition:width .3s,background .3s}.gd button[aria-current=true]{width:2rem;background:var(--ink)}
+.fw2{position:relative;flex:none}.fl{display:block;transform-origin:50% 90%}
+.fl.lit{animation:fk 1.1s ease-in-out infinite alternate;filter:drop-shadow(0 0 14px #ff7a1a)}.fl .in{transform-origin:50% 90%;transform-box:fill-box}.fl.lit .in{animation:fk2 .7s ease-in-out infinite alternate}
+.fl.off{filter:grayscale(1) opacity(.45)}
+@keyframes fk{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.07,1.12) rotate(2deg)}}@keyframes fk2{from{transform:scale(.9)}to{transform:scale(1.08,1.16)}}
+.sp{position:absolute;width:6px;height:6px;border-radius:50%;background:#FFC23D;opacity:0;animation:spk 1.6s linear infinite}@keyframes spk{from{transform:translate(0,0);opacity:1}to{transform:translate(var(--sx),-70px);opacity:0}}
+.dots{display:flex;gap:.4rem;margin-top:.7rem}.dots i{width:1.1rem;height:1.1rem;border-radius:50%;border:2px solid var(--ink)}.dots i.on{background:#FF7A1A;border-color:#FF7A1A;animation:pop .45s backwards}@keyframes pop{from{transform:scale(0)}60%{transform:scale(1.35)}}
+.nf{display:flex;align-items:center;gap:.2rem;margin-left:auto;font-weight:800}.nf+#tt{margin-left:0}.nf .fw2{height:26px!important}
+.bo{position:fixed;inset:0;display:grid;place-items:center;z-index:98;background:rgba(7,32,58,.78);animation:bi .3s both;cursor:pointer;text-align:center}.bi{animation:bz .6s cubic-bezier(.2,1.4,.4,1) both}@keyframes bi{from{opacity:0}}@keyframes bz{from{transform:scale(.3);opacity:0}}
+.bi .fw2{margin:auto}
+body,header,.card,details,.tip,.btn,input,select,textarea,.tg,.c{transition:background-color .35s,color .35s,border-color .35s}
+.cfab{position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:60;width:3.7rem;height:3.7rem;border-radius:50%;border:2px solid var(--ink);background:var(--acc);color:var(--onacc);box-shadow:4px 4px 0 var(--ink);cursor:pointer;display:grid;place-items:center;transition:transform .2s}.cfab:hover{transform:scale(1.08) rotate(-6deg)}.cfab .ic{width:1.9rem;height:1.9rem}
+.cfab::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--acc);animation:ring 2.4s ease-out infinite}@keyframes ring{from{transform:scale(.9);opacity:.8}to{transform:scale(1.35);opacity:0}}
+.cpan{position:fixed;right:1rem;bottom:calc(5.9rem + env(safe-area-inset-bottom,0px));z-index:61;width:min(390px,calc(100vw - 2rem));height:min(560px,calc(100vh - 8rem));display:flex;flex-direction:column;background:var(--surf);color:var(--ink);border:2px solid var(--ink);border-radius:1.2rem;box-shadow:6px 6px 0 var(--ink);overflow:hidden;transform-origin:100% 100%;animation:cp .3s cubic-bezier(.2,1.1,.4,1)}.cpan[hidden]{display:none}@keyframes cp{from{transform:scale(.6);opacity:0}}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1rem;background:var(--ink);color:var(--bg)}.ch small{display:block;opacity:.8}.ch button{background:none;border:0;color:inherit;font-size:1.6rem;line-height:1;cursor:pointer}
+#cl{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
+.cm{max-width:86%;padding:.6rem .9rem;border-radius:1rem;animation:up .3s backwards;white-space:pre-wrap;line-height:1.45}.cm.bot{align-self:flex-start;background:var(--bg);border:2px solid var(--line);border-bottom-left-radius:.3rem}.cm.me{align-self:flex-end;background:var(--acc);color:var(--onacc);border-bottom-right-radius:.3rem}
+.ty i{display:inline-block;width:.5rem;height:.5rem;margin:0 .12rem;border-radius:50%;background:var(--mute);animation:tp 1s infinite}.ty i:nth-child(2){animation-delay:.15s}.ty i:nth-child(3){animation-delay:.3s}@keyframes tp{40%{transform:translateY(-.35rem)}}
+#cq{display:flex;gap:.4rem;flex-wrap:wrap;padding:0 1rem .6rem}#cq button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:2rem;padding:.3rem .75rem;font:700 .82rem Figtree,sans-serif;cursor:pointer}#cq button:hover{border-color:var(--acc)}
+#cfm{display:flex;gap:.5rem;padding:.8rem;border-top:2px solid var(--line);max-width:none}#cfm .btn{padding:.5rem 1rem;box-shadow:3px 3px 0 var(--ink)}
+@media(max-width:560px){.cpan{right:.5rem;width:calc(100vw - 1rem)}}
+.gn>#gz{margin-left:auto}.gd.run button[aria-current=true]{background:linear-gradient(var(--acc),var(--acc)) left/0 100% no-repeat;animation:gp 4s linear forwards}@keyframes gp{to{background-size:100% 100%}}
+.card,.c,details{min-width:0;overflow-wrap:break-word}.grid>*{min-width:0}h1,h2,h3{overflow-wrap:break-word}
+@media(min-width:561px){dl{grid-template-columns:minmax(6.5rem,max-content) minmax(0,1fr)}}dd{min-width:0;overflow-wrap:break-word}
+.stat b{font-size:clamp(1.9rem,6vw,2.8rem);overflow-wrap:break-word}.tbl td{overflow-wrap:break-word}
+#sp{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:4px;background:linear-gradient(90deg,var(--moon),var(--acc));transform-origin:0 50%;transform:scaleX(0);z-index:30}
+.bar{transition:padding .25s}header{transition:box-shadow .3s}header.sm .bar{padding-top:.3rem;padding-bottom:.3rem}header.sm{box-shadow:0 8px 22px -14px var(--ink)}
+#ni{position:absolute;background:var(--acc);border-radius:2rem;z-index:0;pointer-events:none;transition:left .4s cubic-bezier(.2,.9,.3,1),top .4s,width .4s,height .4s,opacity .2s;opacity:0}
+nav a{position:relative;z-index:1}
+@media(min-width:1041px){nav{position:relative}nav a[aria-current=page]{background:transparent;color:var(--onacc)}}
+@media(max-width:1040px){#ni{display:none}nav,nav.open{display:block}nav{max-height:0;opacity:0;visibility:hidden;padding-top:0;padding-bottom:0;overflow:hidden;transition:max-height .4s ease,opacity .3s,visibility .3s,padding .3s}nav.open{max-height:520px;opacity:1;visibility:visible;padding:.5rem 1rem 1rem}nav.open li{animation:up .4s backwards;animation-delay:calc(var(--k,0)*45ms)}}
+.btn{position:relative;overflow:hidden}.rp{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:rp .6s linear forwards;pointer-events:none}.btn.alt .rp{background:rgba(47,120,181,.28)}@keyframes rp{to{transform:scale(3.2);opacity:0}}
+.rv{opacity:0;transform:translateY(32px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}.rv.in{opacity:1;transform:none}
+.gs img{transition:transform .8s ease}.gs:hover img{transform:scale(1.06)}
+.sky::before{animation:fl 5s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-9px)}}
+.em{font-style:normal}.el{list-style:none;padding:0;margin:0;display:grid;gap:.5rem;font-weight:600}
+.ph{display:grid;grid-template-columns:1.1fr 1fr;gap:1.4rem;align-items:center}@media(max-width:700px){.ph{grid-template-columns:1fr}}
+.ph img{width:100%;display:block;border:2px solid var(--ink);border-radius:1.2rem;aspect-ratio:4/3;object-fit:cover;background:var(--surf);transition:transform .5s}.ph img:hover{transform:scale(1.02) rotate(-.6deg)}
+.ph .grid img{aspect-ratio:1/1;object-fit:contain;padding:.4rem}
+.brand i{width:2.4rem;height:2.4rem;border-radius:0;box-shadow:none;background:var(--emb) center/contain no-repeat}
+
+
+
+
+
+
+
+
+
+
+
+.el li{position:relative;padding-left:1.2rem}.el li::before{content:"";position:absolute;left:0;top:.6em;width:.55rem;height:.55rem;border-radius:50%;background:var(--moon)}
+.fi>span .ic{width:1.7rem;height:1.7rem;margin-right:.7rem}.fi>span>span{min-width:0}.tag .ic,#filt .ic{width:1.1em;height:1.1em;margin-right:.15rem}
+
+:root{--sky:#123F63}html[data-theme=dark]{--sky:#0F3A63}
+html[data-aksen=senja]{--acc:#C2511F;--moon:#F2B35E;--sky:#4A2410}
+html[data-aksen=hutan]{--acc:#267A4C;--moon:#8ED1A5;--sky:#0F4430}
+html[data-theme=dark][data-aksen=senja]{--acc:#F09A6B;--moon:#F2B35E;--sky:#4A2410}
+html[data-theme=dark][data-aksen=hutan]{--acc:#6FD39A;--moon:#8ED1A5;--sky:#0F4430}
+
+
+
+
+
+.hi{display:flex;align-items:center;gap:.7rem;font-weight:700;margin-bottom:.9rem;min-height:2.6rem}.hi img{width:2.6rem;height:2.6rem;border-radius:50%;border:2px solid var(--ink)}
+.swr{display:flex;gap:1rem;flex-wrap:wrap}.swo{position:relative;display:grid;gap:.35rem;justify-items:center;font-weight:700;font-size:.85rem;cursor:pointer}.swo input{position:absolute;opacity:0}
+.swo span{width:3.3rem;height:3.3rem;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--m));border:3px solid transparent;transition:transform .2s,border-color .2s}.swo input:checked+span{border-color:var(--ink);transform:scale(1.12)}.swo input:focus-visible+span{outline:3px solid var(--acc);outline-offset:3px}
+fieldset.f{border:0;padding:0;margin:0;min-width:0}legend{font-weight:700;font-size:.92rem;margin-bottom:.4rem;padding:0}.row0{display:flex;gap:.7rem;flex-wrap:wrap}
+.tabs button{display:inline-flex;align-items:center;gap:.5rem;padding:.55rem 1.15rem}#filt .ic{width:1.45rem;height:1.45rem;margin:0}
+.tag{display:inline-flex;align-items:center;gap:.4rem;padding:.25rem .8rem .25rem .55rem;font-size:.85rem}.tag .ic{width:1.35rem;height:1.35rem;margin:0}
+.fi>span .ic{width:2.3rem;height:2.3rem;margin-right:.9rem}
+:root{--emb:url(assets/logo.webp)}
+
+.gb{display:flex;align-items:center;gap:.8rem;font:400 2.3rem "Archivo Black",sans-serif;letter-spacing:-.03em;color:var(--ink)}.gem{width:4.8rem;height:4.8rem;background:var(--emb) center/contain no-repeat}
+select{-webkit-appearance:none;appearance:none;padding-right:2.8rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23163D5C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center;background-size:1.1rem}
+html[data-theme=dark] select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E7F3F9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+.nf{gap:.4rem;padding:.2rem .8rem .2rem .45rem;border:2px solid var(--line);border-radius:2rem;margin-right:.9rem;font-size:.95rem}.nf b{font-variant-numeric:tabular-nums}
+#mf{align-items:stretch}.flip{align-self:stretch;height:auto;min-height:170px;display:flex}.fi{flex:1;display:grid;height:auto;min-height:170px}
+.fi>span{grid-area:1/1;position:relative;inset:auto;padding:1.5rem 1.6rem;line-height:1.55;font-size:.97rem}
+.gs img.ctn{object-fit:contain;background:#fff;image-rendering:auto}.gs:hover img{transform:scale(1.03)}
+.ph img:hover{transform:scale(1.02)}.ph img{image-rendering:auto}
+.pj{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));align-items:stretch}.pj .card h3{margin-bottom:.6rem}.pj .card>p{margin-bottom:.4rem}
+.kv{display:grid;grid-template-columns:1fr;gap:.85rem;margin:1rem 0 0}.kv>div{display:grid;gap:.15rem;padding-bottom:.85rem;border-bottom:1px solid var(--line)}.kv>div:last-child{border:0;padding-bottom:0}.kv dt{color:var(--mute);font-size:.82rem;font-weight:700}.kv dd{margin:0;font-weight:600;line-height:1.45}
+.chk2{list-style:none;padding:0;margin:.3rem 0 1rem;display:grid;gap:.7rem}.chk2 li{position:relative;padding-left:1.9rem;font-weight:600;line-height:1.45}.chk2 li::before{content:"";position:absolute;left:0;top:.12em;width:1.3rem;height:1.3rem;border-radius:50%;background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat}
+.tim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1.2rem;margin-top:1.4rem}
+.tm{text-align:center;display:grid;gap:.45rem;justify-items:center;align-content:start;padding:1.6rem 1.3rem 1.3rem}.tm h3{margin:.5rem 0 0}.tr{color:var(--mute);font-weight:600;margin:0 0 .2rem;max-width:none}
+.tav{width:112px;height:112px;border-radius:50%;object-fit:cover;border:3px solid var(--ink);display:grid;place-items:center;background:var(--surf)}
+.tav.ini{background:linear-gradient(135deg,var(--acc),var(--sky));color:#fff;font:400 2.3rem "Archivo Black",sans-serif;letter-spacing:-.02em}
+.tsoc{display:grid;gap:.55rem;width:100%;margin-top:.9rem;padding-top:1rem;border-top:2px solid var(--line)}
+.soc2{display:flex;align-items:center;justify-content:center;gap:.55rem;padding:.55rem .9rem;border:2px solid var(--line);border-radius:2rem;text-decoration:none;color:var(--ink);font-weight:700;font-size:.92rem;min-width:0;transition:transform .2s,border-color .2s,background .2s}
+.soc2 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.soc2 .ic{width:1.3rem;height:1.3rem;flex:none}a.soc2:hover{border-color:var(--acc);transform:translateY(-2px);background:var(--bg)}.soc2.off{color:var(--mute);font-weight:600;border-style:dashed}
+.tfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem;margin-bottom:1rem}.tfs{border:2px solid var(--line);border-radius:1rem;padding:1rem;display:grid;gap:.7rem;min-width:0;margin:0}.tfs legend{padding:0 .4rem;font-weight:800}
+.nf[hidden]{display:none}
+#v-proyek .ph{grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}#v-proyek .ph img{aspect-ratio:16/10}
+@media(max-width:700px){#v-proyek .ph{grid-template-columns:1fr}}
+</style>
+<link href="restify.css" rel="stylesheet">
+
+<style>
+.hero {background:#0b263e;isolation:isolate}
+.hero::before,.hero::after {display:none}
+.hero .hero-photo {translate:none;max-height:none;object-position:50% 65%}
+@media(min-width:721px){
+ .hero .hero-photo {position:absolute;inset:0 0 0 auto;width:65%;height:100%;mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.12) 21%,#000 53%)}
+ .hero .hero-copy {position:relative;z-index:1}
+}
+@media(max-width:720px){
+ .hero .hero-photo {position:static;width:100%;height:auto;aspect-ratio:1.85;mask-image:linear-gradient(#000 67%,transparent 100%)}
+ .hero .hero-copy {margin-top:-.65rem}
+}
+</style>
+</head>
+<body>
+
+
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><rect x="3.5" y="13" width="4.5" height="7.5" rx="1" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="9.8" y="8" width="4.5" height="12.5" rx="1" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="3.5" width="4.5" height="17" rx="1" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6z" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.7 12l2.4 2.4 4.3-4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .2 1.5.8 2.2 1.6 2.4C10 8 10.5 5.5 12 3z" fill="#F08A3C" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-run" viewBox="0 0 24 24"><circle cx="14.5" cy="4.5" r="2.2" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 21l3-6-2.5-3 3-3 3 3h3M10 8l-4 3M12.5 15l3.5 2.5.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="var(--surf)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="15" r="2" fill="var(--mint)"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7.5-6.4 7.5-12A7.5 7.5 0 0 0 4.5 10c0 5.600 7.500 12 7.500 12z" fill="#EA4335"/><circle cx="12" cy="10" r="3" fill="#fff"/></symbol>
+<symbol id="i-ig" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="7" r="1.100" fill="currentColor"/></symbol>
+<symbol id="i-tt" viewBox="0 0 24 24"><path d="M15 3c.3 2.600 1.900 4.300 4.500 4.500v3.200c-1.700 0-3.200-.5-4.500-1.500v6.300a5.500 5.500 0 1 1-5.500-5.500c.3 0 .7 0 1 .1v3.300a2.300 2.300 0 1 0 1.300 2.100V3z" fill="currentColor"/></symbol>
+<symbol id="i-in" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.500" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10.500V16M8 7.800v.1M11.700 16v-5.500M11.700 13c0-1.600 1-2.600 2.400-2.600S16.400 11.400 16.400 13v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-yt" viewBox="0 0 24 24"><rect x="2.500" y="5.500" width="19" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 9.200v5.600l4.800-2.800z" fill="currentColor"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="var(--moon)" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.500z" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9" cy="9.500" r="1.200" fill="currentColor"/><circle cx="12.500" cy="9.500" r="1.200" fill="currentColor"/><circle cx="16" cy="9.500" r="1.200" fill="currentColor"/></symbol><symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="16.8" r="1" fill="currentColor"/></symbol><symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="var(--moon)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
+<a class="skip" href="#content">Lewati ke konten</a>
+<header><div class="bar">
+<a class="brand" href="#beranda"><i></i>Restify</a>
+
+
+<nav id="nav" aria-label="Navigasi utama"><ul>
+<li><a href="#beranda">Beranda</a></li><li><a href="#edukasi">Edukasi</a></li><li><a href="#catatan">Catatan</a></li><li><a href="#hasil">Hasil</a></li><li><a href="#ruangku">Ruangku</a></li><li id="adminLink" hidden><a href="#admin">Admin</a></li>
+</ul></nav>
+<div class="tools">
+<span id="nf" class="nf" hidden></span>
+<button type="button" id="tt" aria-label="Ganti tema"></button>
+<a href="#akun" id="navAkun" aria-label="Profil"><svg viewBox="0 0 24 24" class="ic" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1" stroke-linecap="round"/></svg><span>Profil</span></a>
+<button id="burger" aria-label="Menu navigasi" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+</div></div></header>
+
+<main id="content" tabindex="-1">
+<section class="view" id="v-beranda" hidden>
+<div class="hero">
+<img src="assets/lari-pagi.jpg?v=batur" fetchpriority="high" class="hero-photo" alt="Pendaki di Gunung Batur, Bali, saat matahari terbit">
+<div class="hero-copy"><div id="hi" class="hi"></div>
+<h1>Tidur lebih nyenyak.<br><span>Bergerak lebih aktif.</span></h1>
+<p>Catat jam tidur dan aktivitasmu setiap hari. Lihat polanya dan temukan kebiasaan yang cocok untukmu.</p>
+<div class="row"><a class="btn" href="#catatan"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M17 3a2.8 2.8 0 0 1 4 4L11 17l-5 1 1-5zM15 5l4 4"/></svg>Mulai mencatat</a><a class="btn alt" href="#hasil"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Lihat hasil</a></div></div></div>
+<section id="picked"><div class="section-head"><h2>Bacaan pilihan</h2><a id="allArticles" href="#edukasi">Lihat semua</a></div><div class="stories" id="featured"></div></section>
+
+
+
+<div class="sec" id="mine"></div>
+<div class="sec quick"><div class="sky"><label for="q">Biasanya kamu tidur berapa jam?</label><output id="qo">6 jam</output>
+<input id="q" type="range" min="3" max="11" step="0.5" value="6"><p id="qm"></p></div><div><h2>Kenali pola tidurmu</h2><p>Geser penanda sesuai durasi tidurmu. Untuk merencanakan jam tidur malam ini, tentukan dulu kapan kamu perlu bangun.</p><a class="btn alt" id="calcLink" href="#edukasi">Kalkulator jam tidur</a></div></div>
+
+
+
+
+
+
+<div class="sec gal"><h2>Galeri kampus dan aktivitas</h2>
+<div class="gt" id="gt" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Galeri foto"></div>
+<div class="gn"><button id="gp" aria-label="Foto sebelumnya"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="gx" aria-label="Foto berikutnya"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="gz" type="button"></button><div class="gd" id="gd"></div></div></div>
+
+<div class="grid sec">
+<div class="card stat"><b><span data-to="150" data-s=" mnt">0</span></b><span>aktivitas sedang per minggu untuk dewasa (WHO)</span></div>
+<div class="card stat"><b><span data-to="60" data-s=" mnt">0</span></b><span>gerak per hari untuk anak dan remaja</span></div>
+<div class="card stat"><b><span data-to="90" data-s=" mnt">0</span></b><span>panjang satu siklus tidur</span></div>
+<div class="card stat"><b><span data-to="6" data-s=" jam">0</span></b><span>hentikan kafein sebelum jam tidur</span></div></div>
+
+<div class="sec"><h2>Fitur Restify</h2><p>Empat langkah sederhana dari mencatat sampai tahu apa yang perlu diperbaiki.</p>
+<div class="grid">
+<div class="card feat"><h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg></span>Catatan harian </h3><p>Isi jam tidur, kualitas, dan menit aktif kurang dari satu menit.</p><a href="#catatan">Isi catatan</a></div>
+<div class="card feat"><h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>Skor dan grafik </h3><p>Lihat skor Restify dan tren tujuh hari terakhir.</p><a href="#hasil">Lihat hasil</a></div>
+<div class="card feat"><h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg></span>Edukasi </h3><p>Artikel singkat, kalkulator jam tidur, dan kuis mitos atau fakta.</p><a href="#edukasi">Mulai belajar</a></div>
+<div class="card feat"><h3><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span>Pengaturan pribadi</h3><p>Tentukan target harian dan unduh salinan jurnalmu.</p><a href="#ruangku">Buka Ruangku</a></div></div></div>
+
+<div class="sec card breath"><div><h2>Susah tidur? Coba napas 4-7-8</h2><p>Tarik napas 4 detik, tahan 7 detik, embuskan 8 detik. Ikuti lingkaran, ulangi beberapa putaran sebelum tidur.</p><button class="btn" id="bb">Mulai latihan</button></div>
+<div class="orbw"><div class="orb" id="orb"></div><b id="bl">Siap?</b></div></div>
+
+<div class="sec"><h2>Dibuat untuk mahasiswa UMS </h2><p>Restify lahir dari kuesioner kesehatan digital di Universitas Muhammadiyah Surakarta.</p><div class="ph"><img loading="lazy" src="assets/walidah.jpg" alt="Gedung Induk Siti Walidah UMS dilihat dari udara"><div class="g3" style="gap:1rem"><ul class="el"><li>Kampus UMS, Kartasura, Sukoharjo</li><li>Didukung materi kesehatan masyarakat</li><li>Semangat berprestasi dimulai dari tidur cukup</li></ul><div class="grid" style="grid-template-columns:1fr 1fr"><img loading="lazy" src="assets/kampus.jpeg" alt="Logo UMS di depan gedung kampus"><img loading="lazy" src="assets/prodi.jpeg" alt="Logo Kesehatan Masyarakat UMS"></div></div></div></div>
+
+<div class="sec"><h2>Pertanyaan umum</h2>
+<details><summary>Di mana catatan saya disimpan?</summary><p id="faqStorage">Catatan tersimpan di browser ini. Orang lain yang memakai profil browser yang sama dapat membacanya. Unduh salinan atau hapus data lewat Ruangku.</p></details>
+<details><summary>Apakah Restify pengganti dokter?</summary><p>Bukan. Restify adalah alat bantu edukasi. Jika keluhan tidur berlangsung lebih dari beberapa minggu, temui tenaga kesehatan.</p></details>
+<details><summary>Berapa lama mengisi catatan?</summary><p>Sekitar satu menit per hari. Semakin rutin, semakin akurat saran yang kamu terima.</p></details>
+<details><summary>Siapa yang cocok memakainya?</summary><p>Mahasiswa dan remaja yang sering begadang, jarang bergerak, atau ingin tahu pola tidurnya sendiri.</p></details></div>
+</section>
+
+<section class="view" id="v-edukasi" hidden>
+<h2>Edukasi kesehatan</h2><p>Temukan bacaan tentang tidur dan aktivitas fisik. Pilih gambar atau judul untuk membaca artikelnya.</p><div class="library-tools">
+<label class="search"><svg class="ic" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input aria-label="Cari artikel" id="qs" type="search" placeholder="Cari artikel"></label>
+<div class="tabs" id="filt" role="group" aria-label="Filter topik"><button data-k="Semua" aria-pressed="true">Semua</button><button data-k="Tidur" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg> Tidur</button><button data-k="Aktivitas" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-run"/></svg> Aktivitas</button></div>
+</div><div class="stories" id="arts"></div><p class="sr-only" role="status" id="articleCount"></p>
+<div class="card sec" id="calculator" tabindex="-1"><h3>Kalkulator jam tidur</h3><p>Satu siklus tidur sekitar 90 menit. Pilih jam bangun untuk melihat jam tidur yang pas, sudah termasuk 15 menit untuk terlelap.</p>
+<label class="f" style="max-width:200px">Jam bangun<input type="time" id="wk" value="06:00"></label><div class="row" id="bt" aria-live="polite"></div></div>
+<div class="sec"><h2>Mitos atau fakta?</h2><p>Klik kartu untuk membalik dan melihat jawabannya.</p><div class="grid" id="mf"></div></div>
+</section>
+
+<section class="view" id="v-catatan" hidden>
+<h2>Catatan harian</h2><div id="catBody"></div>
+</section>
+
+<section class="view" id="v-hasil" hidden>
+<h2>Hasil dan saran</h2><div id="hasilBody"></div>
+</section>
+
+<section class="view" id="v-proyek" hidden>
+<h2>Ringkasan proyek</h2><p>Brief dari kuesioner Kelompok 5, Kelas D.</p><div class="ph" style="margin:1rem 0 1.5rem"><img loading="lazy" src="assets/walidah.jpg" alt="Gedung Induk Siti Walidah UMS dilihat dari udara"><div class="g3" style="gap:.8rem"><h3>Kampus dan program studi </h3><ul class="el"><li>Universitas Muhammadiyah Surakarta</li><li>Kesehatan Masyarakat, terakreditasi unggul</li><li>Fokus: tidur dan aktivitas remaja</li></ul></div></div>
+<div class="grid pj">
+<div class="card"><h3>Masalah yang diselesaikan</h3><p>Meningkatkan kualitas tidur dan aktivitas bergerak pada remaja dan mahasiswa.</p><dl class="kv"><div><dt>Pengguna</dt><dd>Mahasiswa dan remaja</dd></div><div><dt>Platform</dt><dd>Website responsif (desktop dan mobile)</dd></div><div><dt>Luaran</dt><dd>Website dinamis / aplikasi penuh</dd></div><div><dt>Deadline</dt><dd>31 Desember 2026</dd></div></dl></div>
+<div class="card"><h3>Fitur Restify</h3><ul class="chk2"><li>Artikel edukasi kesehatan</li><li>Pencatatan harian</li><li>Pengaturan target pribadi</li><li>Grafik hasil pencatatan</li></ul></div>
+<div class="card"><h3>User flow</h3><ol class="flow"><li>Buka website</li><li>Buka Catatan</li><li>Isi jurnal harian</li><li>Lihat hasil dan saran</li></ol></div>
+<div class="card"><h3>Status tim</h3><dl class="kv"><div><dt>Desain UI/UX</dt><dd>Sudah dirancang</dd></div><div><dt>Materi kesehatan</dt><dd>Sedang dikumpulkan</dd></div><div><dt>Peran</dt><dd>Content and Health Researcher</dd></div><div><dt>Bantuan teknis</dt><dd>Desain di Figma, coding frontend, hosting</dd></div></dl></div>
+<div class="card"><h3>Privasi</h3><p>Gunakan perangkat pribadi untuk mencatat. Di menu Ruangku kamu bisa mengunduh jurnal atau menghapus catatan dan pengaturan.</p></div>
+</div>
+<div class="grid" style="margin-top:1rem">
+<div class="card"><h3>Hitung mundur deadline</h3><div class="stat"><b id="cd">-</b><span>menuju 31 Desember 2026</span></div></div>
+<div class="card"><h3>Pengalaman HTML, CSS, JavaScript</h3><p>Tim menilai dirinya 1 dari 5, jadi desain dan frontend butuh pendampingan.</p><div class="meter" role="img" aria-label="Level 1 dari 5"><i style="--w:20%"></i></div></div></div>
+<h3 style="margin-top:2rem">Tahapan pengerjaan</h3><p>Klik atau tekan Enter pada tahap untuk menandainya selesai.</p>
+<div class="meter" style="margin-bottom:1rem"><i id="pm" style="--w:0%"></i></div>
+<ol class="flow" id="ph"></ol></section>
+
+<section class="view" id="v-tim" hidden>
+<h2>Tim Restify</h2><p>Kelompok 5, Kelas D. Empat orang di balik Restify.</p><div class="tim" id="timGrid"></div>
+</section>
+
+<section class="view" id="v-ruangku" hidden>
+<h2>Ruangku</h2><div id="rkBody"></div>
+</section>
+
+<section class="view" id="v-admin" hidden>
+<h2>Dashboard admin</h2><div id="adminBody"></div>
+</section>
+
+<section class="view" id="v-akun" hidden>
+<h2 id="akunH">Akun</h2><div id="akunBody"></div>
+</section>
+</main><dialog id="reader" aria-labelledby="storyTitle"><button data-close class="closeStory" aria-label="Tutup artikel">×</button><article id="readerInner"></article></dialog>
+<footer><div class="fw">
+<div><a class="brand" href="#beranda"><i></i>Restify</a><p>Website edukasi dan pencatatan harian untuk meningkatkan kualitas tidur dan aktivitas gerak mahasiswa dan remaja.</p></div>
+<div><h3>Menu</h3><ul><li><a href="#beranda">Beranda</a></li><li><a href="#edukasi">Edukasi</a></li><li><a href="#catatan">Catatan</a></li><li><a href="#hasil">Hasil</a></li><li><a href="#proyek">Proyek</a></li><li><a href="#tim">Tim</a></li></ul></div>
+<div class="loc"><h3>Lokasi</h3><p>Universitas Muhammadiyah Surakarta<br><small>Jl. Ahmad Yani, Pabelan, Kartasura, Sukoharjo, Jawa Tengah</small></p><br><a class="map" href="https://www.google.com/maps/search/?api=1&query=Universitas+Muhammadiyah+Surakarta" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg> Buka di Google Maps</a></div>
+</div><p class="fb2">© 2026 Restify, Kelompok 5 Kelas D. Alat bantu edukasi, bukan pengganti diagnosis atau saran dokter.</p></footer>
+
+<script src="asisten.js"></script>
+<script src="jurnal.js"></script>
+<script>
+const assetRoot="assets/";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let db={users:[],logs:[],me:null};
+
+
+const me=()=>db.users.find(u=>u.id===db.me);
+
+const mins=t=>{const[a,b]=t.split(":");return+a*60+ +b};
+const dur=l=>((mins(l.bangun)-mins(l.tidur)+1440)%1440)/60;
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const f1=n=>n.toFixed(1).replace(".",",");
+
+const ARTS=[
+["Tidur","Berapa jam tidur yang cukup?","Remaja 8–10 jam, dewasa muda 7–9 jam","Remaja biasanya butuh sekitar 8–10 jam per malam, dewasa 7–9 jam. Tidur kurang dari itu secara rutin berkaitan dengan sulit fokus, mood mudah turun, dan daya ingat melemah. Hitung mundur dari jam bangun kuliahmu untuk menentukan jam tidur."],
+["Tidur","Jadwal tidur yang konsisten","Jam tidur dan bangun yang mirip tiap hari","Tubuh punya jam biologis. Tidur dan bangun di jam yang mirip, termasuk akhir pekan, membuat kamu lebih cepat mengantuk di malam hari dan lebih segar di pagi hari. Usahakan selisihnya tidak lebih dari satu jam."],
+["Tidur","Layar, kafein, dan tidur","Kurangi layar dan kafein sebelum tidur","Cahaya layar dan notifikasi menunda rasa kantuk. Letakkan ponsel 30–60 menit sebelum tidur. Kopi, teh pekat, dan minuman berenergi sebaiknya dihentikan sekitar 6 jam sebelum tidur."],
+["Aktivitas","Target bergerak seminggu","Sekitar 150 menit aktivitas sedang per minggu","Pedoman WHO menyarankan sedikitnya 150 menit aktivitas fisik intensitas sedang per minggu untuk dewasa, dan rata-rata 60 menit per hari untuk anak dan remaja. Jalan cepat, bersepeda, dan naik tangga semuanya dihitung."],
+["Aktivitas","Terlalu lama duduk di kelas dan kos","Jeda 3–5 menit tiap 30–60 menit","Duduk berjam-jam saat kuliah atau mengerjakan tugas membuat badan kaku dan energi turun. Berdiri, peregangan, atau jalan singkat tiap 30–60 menit sudah membantu."],
+["Aktivitas","Olahraga dan kualitas tidur","Gerak di siang hari membuat tidur lebih nyenyak","Aktivitas rutin berkaitan dengan tidur yang lebih dalam. Olahraga intens sebaiknya selesai 2–3 jam sebelum tidur, sedangkan jalan santai sore hari aman untuk hampir semua orang."]];
+
+$("#filt").onclick=e=>{const b=e.target.closest("button");if(!b)return;$$("#filt button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderArts(b.dataset.k)};
+
+const qm=h=>h<6?"Ini jauh di bawah kebutuhan. Mulai dari tidur 30 menit lebih awal malam ini.":h<7?"Sedikit kurang. Remaja dan mahasiswa idealnya 7–9 jam.":h<=9?"Bagus, ini ada di rentang yang dianjurkan.":"Cukup panjang. Jika tetap lelah, cek kualitas tidurmu.";
+$("#q").oninput=e=>{const h=+e.target.value;$("#qo").textContent=f1(h)+" jam";$("#qm").textContent=qm(h)};$("#qm").textContent=qm(6);
+
+function gate(t){return`<div class="card gate"><h3>${t}</h3><p>Masuk dengan akun Google dulu supaya datamu tersimpan di database dan bisa dilihat kembali.</p><a class="btn" href="#akun">Masuk dengan Google</a></div>`}
+function mine(){return db.logs.filter(l=>l.uid===db.me).sort((a,b)=>b.tgl.localeCompare(a.tgl))}
+
+function renderCat(){const u=me(),b=$("#catBody");
+ if(!u||u.role==="admin"){b.innerHTML=gate("Catatan butuh akun pengguna");return}
+ const today=dateKey();
+ b.innerHTML=`<p>Isi sekali sehari. Mengisi tanggal yang sama akan memperbarui catatan sebelumnya. <br><small>${storageInfo()}</small></p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start">
+ <form id="lf" class="card"><div class="two"><label class="f">Tanggal<input type="date" name="tgl" max="${today}" value="${today}" required></label><label class="f">Aktif bergerak (menit)<input type="number" name="aktif" min="0" max="600" value="30" required></label></div>
+ <div class="two"><label class="f">Tidur pukul<input type="time" name="tidur" value="23:00" required></label><label class="f">Bangun pukul<input type="time" name="bangun" value="06:00" required></label></div>
+ <label class="f">Kualitas tidur<select name="kual"><option value="1">1 – Sangat buruk</option><option value="2">2 – Buruk</option><option value="3" selected>3 – Cukup</option><option value="4">4 – Baik</option><option value="5">5 – Sangat baik</option></select></label>
+ <label class="f">Catatan (opsional)<input name="cat" maxlength="120"></label><button class="btn">Simpan catatan</button><div class="msg" id="lm" role="status"></div></form>
+ <div class="card tbl"><h3>Riwayat</h3><table><thead><tr><th>Tanggal</th><th>Tidur</th><th>Kualitas</th><th>Aktif</th><th></th></tr></thead><tbody>${mine().slice(0,30).map(l=>`<tr><td>${l.tgl}</td><td>${f1(dur(l))} jam</td><td>${l.kual}/5</td><td>${l.aktif} mnt</td><td><button class="btn alt" data-del="${l.tgl}" aria-label="Hapus catatan ${l.tgl}">Hapus</button></td></tr>`).join("")||'<tr><td colspan="5">Belum ada catatan. Isi formulir untuk memulai.</td></tr>'}</tbody></table></div></div>`;
+ $("#lf").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target)),m=$("#lm");
+  try{validateLog(d);const l=await api("/api/logs",{method:"PUT",body:d});db.logs=db.logs.filter(x=>x.tgl!==l.tgl);db.logs.push({...l,uid:db.me});renderCat();$("#lm").textContent="Catatan disimpan.";document.dispatchEvent(new Event("logsaved"))}catch(er){m.textContent=er.message;m.className="msg err"}};
+ $$("[data-del]").forEach(x=>x.onclick=async()=>{try{await api("/api/logs/"+x.dataset.del,{method:"DELETE"});db.logs=db.logs.filter(l=>!(l.uid===db.me&&l.tgl===x.dataset.del));renderCat();if(typeof catX==="function")catX();if(typeof updateNF==="function")updateNF()}catch(er){alert(er.message)}});
+}
+function renderHasil(){const u=me(),b=$("#hasilBody");
+ if(!u||u.role==="admin"){b.innerHTML=gate("Hasil butuh akun pengguna");return}
+ const L=mine().slice(0,7).reverse();
+ if(!L.length){b.innerHTML=`<div class="card gate"><h3>Belum ada data</h3><p>Isi minimal satu catatan harian untuk melihat hasil dan saran.</p><a class="btn" href="#catatan">Isi catatan</a></div>`;return}
+ const ds=L.map(dur),aS=avg(ds),aQ=avg(L.map(l=>l.kual)),aA=avg(L.map(l=>l.aktif));
+ const bm=L.map(l=>{let m=mins(l.tidur);return m<720?m+1440:m}),dev=Math.max(...bm)-Math.min(...bm);
+ const T=[];
+ T.push(aS<7?["bad",`Rata-rata tidurmu ${f1(aS)} jam, di bawah 7 jam. Majukan jam tidur 15–30 menit tiap beberapa hari sampai mencapai 7–9 jam.`]:aS>9.5?["",`Rata-rata tidurmu ${f1(aS)} jam. Jika masih lelah, pertimbangkan konsultasi ke tenaga kesehatan.`]:["good",`Durasi tidurmu ${f1(aS)} jam, sudah di rentang yang dianjurkan.`]);
+ T.push(dev>60?["bad",`Jam tidurmu bervariasi sekitar ${Math.round(dev)} menit. Coba samakan jam tidur dengan selisih maksimal 1 jam.`]:["good","Jam tidurmu cukup konsisten. Pertahankan."]);
+ T.push(aA<30?["bad",`Rata-rata aktif ${Math.round(aA)} menit per hari. Tambahkan jalan cepat 10 menit, tiga kali sehari.`]:["good",`Aktivitasmu ${Math.round(aA)} menit per hari, sejalan dengan anjuran WHO.`]);
+ if(aQ<3)T.push(["bad","Kualitas tidurmu rendah. Kurangi layar dan kafein menjelang tidur, dan jaga kamar gelap dan sejuk."]);
+ if(u.keluhan)T.push(["",`Kamu mencatat keluhan: ${esc(u.keluhan)}. Jika berlangsung lebih dari beberapa minggu, bicarakan dengan dokter atau layanan kesehatan kampus.`]);
+ const W=Math.max(L.length*60,300),sc=h=>150-h*128/Math.max(12,...ds);
+ b.innerHTML=`<div class="grid"><div class="card stat"><b>${f1(aS)} jam</b><span>rata-rata tidur (${L.length} hari terakhir)</span></div><div class="card stat"><b>${f1(aQ)}/5</b><span>rata-rata kualitas tidur</span></div><div class="card stat"><b>${Math.round(aA)} mnt</b><span>rata-rata aktif per hari</span></div></div>
+ <div class="card tbl" style="margin:1rem 0"><h3>Durasi tidur per hari</h3><svg viewBox="0 0 ${W} 175" width="100%" style="min-width:${W}px" role="img" aria-label="Grafik durasi tidur"><line x1="0" x2="${W}" y1="${sc(8)}" y2="${sc(8)}" stroke="var(--mint)" stroke-dasharray="4 4"/><text x="2" y="${sc(8)-4}">8 jam</text>${L.map((l,i)=>{const h=ds[i],x=i*60+14;return`<rect x="${x}" y="${sc(h)}" width="32" height="${150-sc(h)}" rx="5" fill="${h>=7?"var(--acc)":"var(--warn)"}"/><text x="${x}" y="${sc(h)-4}">${f1(h)}</text><text x="${x}" y="168">${l.tgl.slice(5)}</text>`}).join("")}</svg></div>
+ <h3>Saran untukmu</h3>${T.map(t=>`<div class="tip ${t[0]}">${t[1]}</div>`).join("")}`;
+}
+
+let editArt=null;
+async function renderAdmin(){const u=me(),b=$("#adminBody");
+ if(!u||u.role!=="admin"){b.innerHTML=`<div class="card gate"><h3>Khusus admin</h3><p>Dashboard ini hanya untuk akun Google yang terdaftar sebagai admin (ADMIN_EMAILS di server).</p></div>`;return}
+ b.innerHTML="<p>Memuat data dari database…</p>";
+ try{const[o,arts]=await Promise.all([api("/api/admin/overview"),api("/api/articles")]);
+  const rows=o.users.map(x=>`<tr><td>${esc(x.nama)}<br><small>${esc(x.email)}</small></td><td>${esc(x.usia)}</td><td>${esc(x.gender)}</td><td>${x.logs}</td><td>${x.avgSleep!=null?f1(x.avgSleep)+" jam":"-"}</td><td>${esc(x.keluhan)||"-"}</td><td>${x.id===u.id?"":`<button class="btn alt" data-u="${x.id}" aria-label="Hapus pengguna ${esc(x.nama)}">Hapus</button>`}</td></tr>`).join("");
+  const ed=arts.find(a=>a.id===editArt)||{kategori:"Tidur",judul:"",ringkas:"",isi:""};
+  b.innerHTML=`<div class="grid"><div class="card stat"><b>${o.totalUsers}</b><span>pengguna terdaftar</span></div><div class="card stat"><b>${o.totalLogs}</b><span>catatan harian</span></div><div class="card stat"><b>${o.avgSleep!=null?f1(o.avgSleep):"-"}</b><span>rata-rata jam tidur semua pengguna</span></div></div>
+  <div class="card tbl" style="margin-top:1rem"><h3>Pengguna</h3><table><thead><tr><th>Akun Google</th><th>Usia</th><th>Gender</th><th>Catatan</th><th>Rata tidur</th><th>Keluhan</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="7">Belum ada pengguna.</td></tr>'}</tbody></table></div>
+  <h2 style="margin-top:2rem;font-size:1.8rem">Kelola artikel edukasi</h2><p>Perubahan di sini langsung muncul di menu Edukasi semua pengguna.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start"><form id="af2" class="card"><h3>${editArt?"Ubah artikel":"Artikel baru"}</h3>
+   <label class="f">Kategori<select name="kategori"><option${ed.kategori==="Tidur"?" selected":""}>Tidur</option><option${ed.kategori==="Aktivitas"?" selected":""}>Aktivitas</option></select></label>
+   <label class="f">Judul<input name="judul" maxlength="120" required value="${esc(ed.judul)}"></label>
+   <label class="f">Ringkasan<input name="ringkas" maxlength="200" required value="${esc(ed.ringkas)}"></label>
+   <label class="f">Isi artikel<textarea name="isi" rows="5" maxlength="2000" required>${esc(ed.isi)}</textarea></label>
+   <div class="row0"><button class="btn">${editArt?"Simpan perubahan":"Tambah artikel"}</button>${editArt?'<button class="btn alt" type="button" id="acx">Batal</button>':""}</div><div class="msg err" id="am2" role="alert"></div></form>
+   <div class="card">${arts.map(a=>`<div class="row0" style="justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--line)"><span><span class="tag">${esc(a.kategori)}</span> ${esc(a.judul)}</span><span class="row0"><button class="btn alt" data-ae="${a.id}" style="padding:.3rem .8rem">Ubah</button><button class="btn alt" data-ad="${a.id}" style="padding:.3rem .8rem" aria-label="Hapus artikel ${esc(a.judul)}">Hapus</button></span></div>`).join("")||"<p>Belum ada artikel.</p>"}</div></div>`;
+
+
+  $$("[data-u]").forEach(x=>x.onclick=async()=>{if(!confirm("Hapus pengguna beserta semua catatannya?"))return;try{await api("/api/admin/users/"+x.dataset.u,{method:"DELETE"});renderAdmin()}catch(e){alert(e.message)}});
+  $("#af2").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));try{await api("/api/admin/articles"+(editArt?"/"+editArt:""),{method:editArt?"PUT":"POST",body:d});editArt=null;await loadArticles();renderAdmin();if(typeof toast==="function")toast("Artikel tersimpan.")}catch(er){$("#am2").textContent=er.message}};
+
+  const cx=$("#acx");if(cx)cx.onclick=()=>{editArt=null;renderAdmin()};
+  $$("[data-ae]").forEach(x=>x.onclick=()=>{editArt=x.dataset.ae;renderAdmin()});
+  $$("[data-ad]").forEach(x=>x.onclick=async()=>{if(!confirm("Hapus artikel ini?"))return;try{await api("/api/admin/articles/"+x.dataset.ad,{method:"DELETE"});await loadArticles();renderAdmin()}catch(e){alert(e.message)}});
+ }catch(e){b.innerHTML=`<div class="msg err">${esc(e.message)}</div>`}}
+
+const api=async(p,o={})=>{if(isGuest() && p!=="/api/auth/google" && p!=="/api/config")return localRequest(p,o);if(localOnly)throw Error("Akun server tidak tersedia.");let r;try{r=await fetch(p,{method:o.method||"GET",headers:{...(o.body?{"Content-Type":"application/json"}:{}),"x-restify":"1"},body:o.body?JSON.stringify(o.body):undefined,credentials:"same-origin",signal:o.signal})}catch(e){throw new Error("Layanan akun tidak dapat dijangkau. Coba lagi nanti.")}
+ let j={};try{j=await r.json()}catch(e){throw Error("Layanan akun tidak tersedia.")}if(!r.ok)throw new Error(j.error||"Server tidak merespons. Pastikan halaman dibuka lewat server Restify.");return j};
+async function setUser(u){db.users=[u];db.me=u.id;db.logs=[];if(u.role!=="admin"){const L=await api("/api/logs");db.logs=L.map(l=>({...l,uid:u.id}))}navUpd();if(typeof updateNF==="function")updateNF()}
+
+
+
+const loadGsi=()=>new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=ok;s.onerror=()=>no(new Error("Gagal memuat Google Sign-In. Periksa koneksi internet."));document.head.appendChild(s)});
+async function onCred(r){const m=$("#am");try{const j=await api("/api/auth/google",{method:"POST",body:{credential:r.credential}});resetPrivateViews();await setUser(j.user);await afterLogin(true);route();if(typeof toast==="function")toast("Selamat datang, "+(prefsOf(j.user).panggilan||j.user.nama.split(" ")[0])+"!")}catch(e){if(m)m.textContent=e.message}}
+async function renderAkun(){if(isGuest())return guestProfile();const u=me(),b=$("#akunBody");
+ if(u){$("#akunH").textContent=u.profileDone||u.role==="admin"?"Profil":"Lengkapi profil";
+  const form=u.role==="admin"?"":`<form id="pf" class="card"><h3>Data profil</h3>${u.profileDone?"":'<p class="msg" style="margin:0">Satu langkah lagi: lengkapi profil untuk mulai mencatat.</p>'}
+   <label class="f">Nama<input name="nama" value="${esc(u.nama)}" required maxlength="120"></label>
+   <div class="two"><label class="f">Usia<input type="number" name="usia" min="10" max="80" value="${esc(u.usia||"")}" required></label><label class="f">Jenis kelamin<select name="gender">${["Perempuan","Laki-laki","Tidak ingin menyebut"].map(g=>`<option${u.gender===g?" selected":""}>${g}</option>`).join("")}</select></label></div>
+   <label class="f">Kontak (opsional)<input name="kontak" value="${esc(u.kontak||"")}" inputmode="tel" maxlength="40"></label>
+   <label class="f">Keluhan tidur atau aktivitas (opsional)<textarea name="keluhan" rows="2" maxlength="300">${esc(u.keluhan||"")}</textarea></label>
+   ${u.profileDone?"":'<label class="chk"><input type="checkbox" name="ok" required>Saya setuju data pribadi dan keluhan kesehatan saya disimpan di database untuk fitur Restify.</label>'}
+   <button class="btn">Simpan profil</button><div class="msg" id="profileMessage" role="status"></div></form>`;
+  b.innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start"><div class="card"><div style="display:flex;gap:1rem;align-items:center">${u.foto?`<img src="${esc(u.foto)}" alt="Foto profil Google" referrerpolicy="no-referrer" style="width:64px;height:64px;border-radius:50%;border:2px solid var(--ink)">`:""}<div><h3 style="margin:0">${esc(u.nama)}</h3><p style="margin:0;color:var(--mute)">${esc(u.email)}</p>${u.role==="admin"?'<span class="tag">Admin</span>':'<span class="tag">Akun Google</span>'}</div></div><div class="row"><a class="btn" href="${u.role==="admin"?"#admin":"#catatan"}">${u.role==="admin"?"Buka dashboard":"Isi catatan hari ini"}</a><button class="btn alt" id="out" type="button">Keluar</button></div></div>${form}</div>`;
+  $("#out").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST",body:{}})}catch(e){toast("Gagal keluar. Coba lagi.");return}resetAll()};
+  const pf=$("#pf");if(pf)pf.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(pf)),m=$("#profileMessage");try{const j=await api("/api/profile",{method:"PUT",body:{nama:d.nama,usia:d.usia,gender:d.gender,kontak:d.kontak,keluhan:d.keluhan,consent:!!d.ok||u.profileDone}});db.users=[j.user];db.me=j.user.id;renderAkun();if(typeof toast==="function")toast("Profil tersimpan.")}catch(er){m.textContent=er.message;m.className="msg err"}};
+  return}
+
+
+
+
+}
+const DEF={panggilan:"",motto:"",aksen:"samudra",mode:"auto",targetTidur:8,targetAktif:30,blok:{galeri:true,napas:true,komunitas:true,faq:true}};
+function prefsOf(u){const p=(u&&u.prefs)||{};return{...DEF,...p,blok:{...DEF.blok,...(p.blok||{})}}}
+const tgtT=()=>prefsOf(me()).targetTidur||8,tgtA=()=>prefsOf(me()).targetAktif;
+function applyPrefs(p){p=p||prefsOf(me());document.documentElement.dataset.aksen=p.aksen;
+ setTheme(p.mode==="auto"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):p.mode);
+ $$("#v-beranda .sec").forEach(e=>{const t=(e.querySelector("h2")||{}).textContent||"";const k=e.classList.contains("gal")?"galeri":e.classList.contains("breath")?"napas":/mahasiswa UMS/.test(t)?"komunitas":/Pertanyaan umum/.test(t)?"faq":null;if(k)e.style.display=p.blok[k]===false?"none":""});
+ renderHi();renderMine()}
+function renderHi(){const e=$("#hi"),u=me();if(!e)return;if(!u||(isGuest()&&!u.prefs.panggilan&&!u.prefs.motto)){e.innerHTML="";return}const p=prefsOf(u),nm=p.panggilan||u.nama.split(" ")[0];e.innerHTML=(u.foto?`<img src="${esc(u.foto)}" alt="" referrerpolicy="no-referrer">`:"")+`<span>Halo, <b>${esc(nm)}</b>${p.motto?" · "+esc(p.motto):""}</span>`}
+function renderMine(){const e=$("#mine"),u=me();if(!e)return;if(!u||u.role==="admin"||!mine().length){e.innerHTML="";return}
+ const p=prefsOf(u),L=mine(),today=dateKey(),t=L.find(l=>l.tgl===today),sl=t||L[0],sh=sl?dur(sl):0,ak=t?t.aktif:0,bar=(v,g)=>`<div class="meter"><i style="--w:${Math.min(100,v/(g||1)*100)}%"></i></div>`;
+ e.innerHTML=`<h2>Ruangmu hari ini</h2><p>${t?"Catatan hari ini sudah terisi.":"Belum ada catatan hari ini."} Target bisa kamu ubah di <a href="#ruangku">Ruangku</a>.</p><div class="grid"><div class="card stat"><b>${sl?f1(sh):"-"} jam</b><span>tidur ${t?"hari ini":"terakhir"} dari target ${f1(p.targetTidur)} jam</span>${bar(sh,p.targetTidur)}</div><div class="card stat"><b>${ak} mnt</b><span>aktif hari ini dari target ${p.targetAktif} menit</span>${bar(ak,p.targetAktif)}</div><div class="card"><h3>Lanjutkan</h3><p>${L.length} catatan tersimpan.</p><a class="btn" href="#catatan">${t?"Perbarui catatan":"Isi catatan"}</a></div></div>`}
+async function loadArticles(){try{const a=await api("/api/articles");if(Array.isArray(a)){ARTS.length=0;a.forEach(x=>ARTS.push([x.kategori,x.judul,x.ringkas,x.isi]));if(typeof renderArts==="function")renderArts()}}catch(e){}}
+async function initGoogle(el,m){m.textContent="";const rb=$("#gretry");if(rb)rb.hidden=true;try{const c=await api("/api/config");if(!c.googleClientId){m.textContent="Login Google sedang tidak tersedia.";return}await loadGsi();google.accounts.id.initialize({client_id:c.googleClientId,callback:onCred});el.innerHTML="";google.accounts.id.renderButton(el,{theme:"outline",size:"large",text:"signin_with",shape:"pill",width:300})}catch(e){m.textContent=e.message;if(rb)rb.hidden=false}}
+
+
+async function afterLogin(go){applyPrefs();loadArticles();$("#faqStorage").textContent="Catatan akun tersimpan di server Restify. Admin dapat melihat ringkasan. Catatan tamu tetap terpisah di browser.";if(go){const u=me();location.hash=u.role==="admin"?"#admin":u.profileDone?"#beranda":"#akun"}}
+function resetPrivateViews(){CL.textContent="";chatT(false);["catBody","hasilBody","rkBody","akunBody","adminBody"].forEach(id=>document.getElementById(id).replaceChildren())}
+function resetAll(){resetPrivateViews();location.hash="#beranda";location.reload()}
+function modeSaved(){if(!me())return;api("/api/prefs",{method:"PUT",body:{mode:document.documentElement.dataset.theme}}).then(j=>{db.users=[j.user]}).catch(()=>{})}
+function renderRuangku(){const u=me(),b=$("#rkBody");if(!u){b.innerHTML=gate("Ruangku butuh akun");return}
+ const p=prefsOf(u),SW=[["samudra","Samudra","#2F78B5","#66C6C9"],["senja","Senja","#C2511F","#F2B35E"],["hutan","Hutan","#267A4C","#8ED1A5"]];
+ b.innerHTML=`<p>Atur Restify sesuai gayamu. ${isGuest()?"Simpan pengaturan di browser ini.":"Simpan perubahan agar tersedia di perangkat lain."}</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start">
+ <form id="rf" class="card"><h3>Personalisasi</h3>
+ <label class="f">Nama panggilan<input name="panggilan" maxlength="30" value="${esc(p.panggilan)}" placeholder="${esc(u.nama.split(" ")[0])}"></label>
+ <label class="f">Motto pribadi<input name="motto" maxlength="80" value="${esc(p.motto)}" placeholder="mis. Tidur cukup, hari lebih lancar"></label>
+ <fieldset class="f"><legend>Warna aksen</legend><div class="swr">${SW.map(([k,n,a,m])=>`<label class="swo"><input type="radio" name="aksen" value="${k}"${p.aksen===k?" checked":""}><span style="--a:${a};--m:${m}"></span>${n}</label>`).join("")}</div></fieldset>
+ <label class="f">Mode tampilan<select name="mode">${[["auto","Otomatis (ikut perangkat)"],["light","Terang"],["dark","Gelap"]].map(([k,n])=>`<option value="${k}"${p.mode===k?" selected":""}>${n}</option>`).join("")}</select></label>
+ <div class="two"><label class="f">Target tidur (jam)<input type="number" name="targetTidur" min="5" max="12" step="0.5" value="${p.targetTidur}"></label><label class="f">Target aktif (menit/hari)<input type="number" name="targetAktif" min="0" max="300" value="${p.targetAktif}"></label></div>
+ <fieldset class="f"><legend>Tampilkan di Beranda</legend>${[["galeri","Galeri foto"],["napas","Latihan napas"],["komunitas","Komunitas UMS"],["faq","Pertanyaan umum"]].map(([k,n])=>`<label class="chk"><input type="checkbox" name="b_${k}"${p.blok[k]!==false?" checked":""}>${n}</label>`).join("")}</fieldset>
+ <div class="row0"><button class="btn">Simpan</button><button class="btn alt" type="button" id="rreset">Kembalikan bawaan</button></div><div class="msg" id="rm" role="status"></div></form>
+ <div class="card g3"><h3>Data saya</h3><p>${storageInfo()} Unduh salinan jurnal sebelum menghapusnya.</p><div class="row0"><button class="btn alt" id="rdl" type="button">Unduh data (JSON)</button><button class="btn alt" id="rdel" type="button" style="border-color:var(--warn);color:var(--warn)">${isGuest()?"Hapus data di browser":"Hapus akun saya"}</button></div></div></div>`;
+ const fm=()=>{const d=new FormData($("#rf")),o={panggilan:d.get("panggilan").trim(),motto:d.get("motto").trim(),aksen:d.get("aksen"),mode:d.get("mode"),targetTidur:+d.get("targetTidur")||8,targetAktif:Math.max(0,parseInt(d.get("targetAktif"),10)||0),blok:{}};["galeri","napas","komunitas","faq"].forEach(k=>o.blok[k]=d.has("b_"+k));return o};
+ $("#rf").oninput=()=>applyPrefs(fm());
+ $("#rf").onsubmit=async e=>{e.preventDefault();const m=$("#rm");try{const j=await api("/api/prefs",{method:"PUT",body:fm()});db.users=[j.user];db.me=j.user.id;applyPrefs();m.className="msg";m.textContent="Tersimpan.";if(typeof toast==="function")toast("Pengaturan tersimpan.")}catch(er){m.className="msg err";m.textContent=er.message}};
+ $("#rreset").onclick=()=>{db.users[0]={...db.users[0],prefs:{}};renderRuangku();applyPrefs()};
+ $("#rdl").onclick=()=>{const x=me(),blob=new Blob([JSON.stringify({profil:{nama:x.nama,email:x.email,usia:x.usia,gender:x.gender,kontak:x.kontak,keluhan:x.keluhan},preferensi:prefsOf(x),catatan:db.logs.map(({uid,...l})=>l)},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="data-restify.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ $("#rdel").onclick=async()=>{if(!confirm(isGuest()?"Hapus semua catatan dan pengaturan tamu di browser ini?":"Hapus akun dan semua catatan secara permanen? Tindakan ini tidak bisa dibatalkan."))return;try{await api("/api/me",{method:"DELETE"});resetAll()}catch(e){alert(e.message)}}}
+let TIM=[{nama:"Anggota 1",peran:"Content and Health Researcher",ig:"",tt:"",foto:""},{nama:"Anggota 2",peran:"UI/UX Designer",ig:"",tt:"",foto:""},{nama:"Anggota 3",peran:"Frontend Developer",ig:"",tt:"",foto:""},{nama:"Anggota 4",peran:"Backend and Database",ig:"",tt:"",foto:""}];
+function renderTim(){const g=$("#timGrid");if(!g)return;
+ const so=(m,k,ic,base)=>{const h=(m[k]||"").replace(/^@/,"");return h?`<a class="soc2" href="${base}${encodeURIComponent(h)}" target="_blank" rel="noopener" aria-label="${k==="ig"?"Instagram":"TikTok"} ${esc(m.nama)}"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg><span>@${esc(h)}</span></a>`:`<span class="soc2 off"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg><span>Belum diisi</span></span>`};
+ g.innerHTML=TIM.map(m=>{const ini=m.nama.split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase(),av=m.foto?`<img class="tav" src="${esc(m.foto)}" data-ini="${esc(ini)}" alt="Foto ${esc(m.nama)}" referrerpolicy="no-referrer" loading="lazy">`:`<span class="tav ini" aria-hidden="true">${esc(ini)}</span>`;
+  return`<article class="card tm">${av}<h3>${esc(m.nama)}</h3><p class="tr">${esc(m.peran)}</p><div class="tsoc">${so(m,"ig","ig","https://www.instagram.com/")}${so(m,"tt","tt","https://www.tiktok.com/@")}</div></article>`}).join("");g.querySelectorAll("img.tav").forEach(im=>im.onerror=()=>{const x=document.createElement("span");x.className="tav ini";x.setAttribute("aria-hidden","true");x.textContent=im.dataset.ini;im.replaceWith(x)})}
+
+function navUpd(){$("#adminLink").hidden=me()?.role!=="admin";$("#navAkun span").textContent=isGuest()&&googleAvailable?"Masuk":"Profil"}
+const R={beranda:()=>{},edukasi:()=>renderArts(),catatan:renderCat,hasil:renderHasil,proyek:()=>{},admin:renderAdmin,akun:renderAkun,ruangku:renderRuangku,tim:renderTim};
+function route(){let k=location.hash.slice(1);if(!Object.hasOwn(R,k)||(k==="admin"&&me()?.role!=="admin"))k="beranda";
+ $$(".view").forEach(v=>v.hidden=v.id!=="v-"+k);
+ $$("nav a,#navAkun").forEach(a=>a.getAttribute("href")==="#"+k?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+ R[k]();$("nav").classList.remove("open");$("#burger").setAttribute("aria-expanded","false");window.scrollTo(0,0);if(k==="edukasi"&&calcRequested){calcRequested=false;$("#calculator").focus();$("#calculator").scrollIntoView({block:"center"})}}
+$("#burger").onclick=()=>{const o=$("nav").classList.toggle("open");$("#burger").setAttribute("aria-expanded",o)};
+let calcRequested=false;$("#calcLink").onclick=()=>calcRequested=true;addEventListener("hashchange",route);
+</script>
+<script>
+const RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+document.body.insertAdjacentHTML("beforeend",'<div id="toast" role="status"></div>');
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2400)};
+function confetti(){if(RM)return;const c=["#66C6C9","#2F78B5","#25998A","#C2493D","#6DB5E6"];for(let i=0;i<40;i++){const e=document.createElement("i");e.className="cf";e.style.cssText=`left:${Math.random()*100}vw;background:${c[i%5]};--x:${Math.random()*200-100}px;animation-delay:${Math.random()*.3}s`;document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}}
+
+
+
+
+
+
+
+/* tema */
+function setTheme(t,sv){document.documentElement.dataset.theme=t;if(sv)try{localStorage.setItem("snt",t)}catch(e){}const b=$("#tt");b.innerHTML=`<svg class="ic" aria-hidden="true"><use href="#i-${t==="dark"?"sun":"moon"}"/></svg>`;b.setAttribute("aria-label",t==="dark"?"Ganti ke mode terang":"Ganti ke mode gelap");b.setAttribute("aria-pressed",t==="dark")}
+let st0=null;try{st0=localStorage.getItem("snt")}catch(e){}
+setTheme(st0||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"));
+$("#tt").onclick=()=>{setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark",true);if(typeof modeSaved==="function")modeSaved()};
+
+/* hitung naik */
+function countUp(e){const to=+e.dataset.to,s=e.dataset.s||"",t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/1200),v=to*(1-Math.pow(1-p,3));if(p<1&&!RM){e.textContent=Math.round(v)+s;requestAnimationFrame(f)}else e.textContent=to+s})(t0)}
+function enh(){updateNF();const v=$(".view:not([hidden])");$$("#"+v.id+" .grid>*,#"+v.id+" details,#"+v.id+" .tip,#"+v.id+" .flow li").forEach((e,i)=>e.style.setProperty("--i",Math.min(i,12)));v.classList.remove("on");void v.offsetWidth;v.classList.add("on");$$("#"+v.id+" [data-to]").forEach(countUp)}
+
+/* edukasi */
+let K="Semua",Q="";
+ARTS.push(["Tidur","Tidur siang yang pas","Cukup 10–20 menit sebelum jam 3 sore","Tidur siang singkat membantu fokus tanpa mengganggu tidur malam. Hindari tidur siang lebih dari 30 menit atau terlalu sore."],["Aktivitas","Gerak ringan di sela tugas","Peregangan, naik tangga, jalan ke kampus","Tidak harus ke gym. Pilih tangga daripada lift, jalan kaki ke kantin, atau peregangan leher dan bahu setiap selesai satu bab bacaan."]);
+
+$("#qs").oninput=e=>{Q=e.target.value.toLowerCase().trim();renderArts()};
+function calc(){const [h,m]=$("#wk").value.split(":").map(Number);if(isNaN(h))return;const w=h*60+m;$("#bt").innerHTML=[6,5,4].map(c=>{let t=((w-c*90-15)%1440+1440)%1440;return`<span class="chip ${c>=5?"best":""}">Tidur ${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")} <small>(${c} siklus, ${f1(c*1.5)} jam)</small></span>`}).join("")}
+$("#wk").oninput=calc;calc();
+const MF=[["Tidur 5 jam sudah cukup kalau sudah terbiasa?","Mitos. Tubuh tidak benar-benar beradaptasi. Fokus dan mood tetap menurun."],["Olahraga malam selalu bikin susah tidur?","Tidak selalu. Olahraga intens sebaiknya selesai 2–3 jam sebelum tidur, aktivitas ringan umumnya aman."],["Tidur panjang di akhir pekan melunasi begadang?","Hanya sebagian. Jadwal teratur lebih efektif daripada balas dendam tidur."],["Jalan kaki tidak dihitung olahraga?","Mitos. Jalan cepat termasuk aktivitas intensitas sedang."]];
+$("#mf").innerHTML=MF.map(x=>`<button class="flip" aria-pressed="false"><span class="fi"><span class="ft"><svg class="ic" aria-hidden="true"><use href="#i-q"/></svg><span>${x[0]}</span></span><span class="fb"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg><span>${x[1]}</span></span></span></button>`).join("");
+$$(".flip").forEach(b=>b.onclick=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"));
+
+/* napas 4-7-8 */
+let bz=null;
+$("#bb").onclick=()=>{const o=$("#orb"),l=$("#bl"),b=$("#bb");if(bz){bz.forEach(clearTimeout);bz=null;o.style.transform="";l.textContent="Siap?";b.textContent="Mulai latihan";return}
+ b.textContent="Berhenti";const S=[["Tarik napas",4,1.9],["Tahan",7,1.9],["Embuskan",8,1]];let n=0;
+ const step=()=>{const[t,d,s]=S[n%3];l.textContent=t;o.style.transitionDuration=(t==="Tahan"?.3:d)+"s";o.style.transform=`scale(${s})`;bz=[setTimeout(()=>{n++;n>=12?(bz=null,l.textContent="Selesai. Tidur nyenyak!",b.textContent="Ulangi",o.style.transform=""):step()},d*1000)]};step()};
+
+/* catatan: streak dan target mingguan */
+function streakN(){const ds=new Set(mine().map(l=>l.tgl)),k=x=>dateKey(x);let n=0,d=new Date();if(!ds.has(k(d)))d.setDate(d.getDate()-1);while(ds.has(k(d))){n++;d.setDate(d.getDate()-1)}let w=0;for(let i=0;i<7;i++){const x=new Date();x.setDate(x.getDate()-i);if(ds.has(k(x)))w++}return[n,w]}
+function flame(lit,sz=84,sp=true){const S=lit&&sp?[[-30,0],[-10,.4],[12,.8],[30,.2],[0,1.1]].map(([x,d])=>`<i class="sp" style="left:${sz/2+x*sz/84}px;bottom:${sz*.3}px;--sx:${x}px;animation-delay:${d}s"></i>`).join(""):"";
+ return `<div class="fw2" style="width:${sz}px;height:${sz*1.1}px"><svg class="fl ${lit?"lit":"off"}" viewBox="0 0 64 64" width="${sz}" height="${sz}" role="img" aria-label="${lit?"Api streak menyala":"Api streak belum menyala"}"><path d="M32 3c3 10 19 16 19 35a19 19 0 0 1-38 0c0-8 4-13 8-17 1 5 3 8 6 9-2-9-1-18 5-27z" fill="#FF5A1F"/><path class="in" d="M32 25c2 7 11 10 11 21a11 11 0 0 1-22 0c0-5 3-8 5-10 1 3 2 4 4 5-1-6-1-11 2-16z" fill="#FFC23D"/><path class="in" d="M32 42c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7z" fill="#FFF3B0"/></svg>${S}</div>`}
+function burst(n){const o=document.createElement("div");o.className="bo";o.setAttribute("role","dialog");o.setAttribute("aria-label","Streak "+n+" hari");o.innerHTML=`<div class="bi">${flame(true,170)}<div class="ad" style="font-size:3.4rem;color:#fff">${n} hari!</div><p style="color:#FFE7B0;font-weight:700;margin:.4rem auto 0">Api streakmu menyala. Pertahankan!</p></div>`;o.onclick=()=>o.remove();document.body.appendChild(o);confetti();setTimeout(()=>o.remove(),3600)}
+function maybeBurst(){const[n]=streakN();if(n<7||n%7)return;let m={};try{m=JSON.parse(localStorage.getItem("snb"))||{}}catch(e){}if(m[db.me]===n)return;m[db.me]=n;try{localStorage.setItem("snb",JSON.stringify(m))}catch(e){}burst(n)}
+function updateNF(){const e=$("#nf"),u=me();if(!u||u.role==="admin"){e.hidden=true;return}const[n]=streakN();e.hidden=n===0;e.title="Streak "+n+" hari";e.innerHTML=flame(n>=7,24,false).replace('class="fw2"','class="fw2 mini"')+`<b>${n}</b>`}
+function catX(){if(!$("#lf"))return;const[n,w]=streakN(),lit=n>=7;$("#cs")?.remove();
+ const msg=lit?(n>=30?"Api legendaris! Streakmu luar biasa.":n>=14?"Api membara! Dua minggu lebih konsisten.":"Api menyala! Kamu konsisten 7 hari lebih."):`${7-n} hari lagi sampai api menyala.`;
+ $("#catBody").insertAdjacentHTML("afterbegin",`<div class="card" id="cs" style="margin-bottom:1rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap">${flame(lit,lit&&n>=30?110:84)}<div style="flex:1;min-width:220px"><div class="stat"><b><span data-to="${n}" data-s=" hari">0</span></b><span>${msg} Target minggu ini: ${w}/7 hari</span></div><div class="dots">${Array.from({length:7},(_,i)=>`<i class="${i<Math.min(n,7)?"on":""}" style="animation-delay:${i*.08}s"></i>`).join("")}</div><button class="btn alt" id="fp" type="button" style="margin-top:.8rem;padding:.4rem .9rem;font-size:.9rem">Pratinjau animasi api</button></div></div>`);
+ $("#fp").onclick=()=>burst(Math.max(n,7));$$("#cs [data-to]").forEach(countUp)}
+document.addEventListener("logsaved",()=>{confetti();toast("Catatan disimpan. Mantap!");catX();updateNF();maybeBurst();renderMine()});
+
+/* hasil: skor ring */
+function hasilX(){const u=me();if(!u||u.role==="admin")return;const L=mine().slice(0,7);if(!L.length)return;
+ const aS=avg(L.map(dur)),aQ=avg(L.map(l=>l.kual)),aA=avg(L.map(l=>l.aktif)),sc=Math.round(Math.min(aS/tgtT(),1)*50+aQ/5*30+Math.min(aA/(tgtA()||1),1)*20),lab=sc>=80?"Sangat baik":sc>=60?"Cukup baik":"Perlu perbaikan";
+ const bd=[[aS>=7,"<svg class='ic'><use href='#i-moon'/></svg> Tidur 7 jam atau lebih"],[aA>=30,"<svg class='ic'><use href='#i-run'/></svg> Aktif 30 menit atau lebih"],[aQ>=4,"<svg class='ic'><use href='#i-star'/></svg> Kualitas tidur baik"],[L.length>=7,"<svg class='ic'><use href='#i-cal'/></svg> Seminggu penuh tercatat"]].filter(x=>x[0]);
+ $("#hasilBody").insertAdjacentHTML("afterbegin",`<div class="card" style="display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem"><svg viewBox="0 0 120 120" width="140" height="140" role="img" aria-label="Skor ${sc} dari 100"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="rg" cx="60" cy="60" r="52" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327" transform="rotate(-90 60 60)" style="animation:none;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)"/><text x="60" y="68" text-anchor="middle" data-to="${sc}" style="font:800 30px Bricolage Grotesque,sans-serif;fill:var(--ink)">0</text></svg><div><h3>Skor Restify: ${lab}</h3><p>Gabungan durasi tidur, kualitas, dan aktivitas ${L.length} hari terakhir.</p><div class="row" style="margin:0">${bd.map(x=>`<span class="chip">${x[1]}</span>`).join("")||'<span class="tag">Belum ada lencana. Terus catat.</span>'}</div></div></div>`);
+ setTimeout(()=>{const r=$("#rg");if(r)r.style.strokeDashoffset=327*(1-sc/100)},80)}
+
+/* proyek */
+const PH=["Kumpulkan materi kesehatan","Rancang UI/UX di Figma","Coding frontend website","Uji di desktop dan mobile","Hosting dan presentasi"];let pd;try{pd=JSON.parse(localStorage.getItem("snp"))}catch(e){}pd=pd||[];
+function phR(){$("#ph").innerHTML=PH.map((p,i)=>`<li role="checkbox" tabindex="0" aria-checked="${pd.includes(i)}" class="${pd.includes(i)?"done":""}" data-i="${i}"><span>${p}</span></li>`).join("");$("#pm").style.setProperty("--w",pd.length/PH.length*100+"%");
+ $$("#ph li").forEach(li=>{const t=()=>{const i=+li.dataset.i;pd=pd.includes(i)?pd.filter(x=>x!==i):[...pd,i];try{localStorage.setItem("snp",JSON.stringify(pd))}catch(e){}phR();if(pd.length===PH.length){confetti();toast("Semua tahap selesai!")}};li.onclick=t;li.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}}})}
+phR();
+setInterval(()=>{const ms=new Date("2026-12-31T23:59:59+07:00")-Date.now(),e=$("#cd");if(!e)return;if(ms<=0){e.textContent="Selesai";return}const d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60;e.textContent=`${d} hari ${h} j ${m} m`},1000);
+
+/* kait ke router */
+const X={beranda:()=>{renderHi();renderMine()},edukasi:()=>{},catatan:catX,hasil:hasilX};
+const R0={...R};Object.keys(R0).forEach(k=>R[k]=()=>{R0[k]();X[k]&&X[k]();enh()});
+
+</script>
+<script>
+const GAL=[
+  {
+    "photo": "assets/walidah.jpg",
+    "alt": "Gedung Induk Siti Walidah UMS dilihat dari udara",
+    "cap": "Gedung Induk Siti Walidah UMS"
+  },
+  {
+    "photo": "assets/jalan.jpg",
+    "alt": "Pejalan kaki melintasi jembatan di Jakarta",
+    "cap": "Jalan kaki di Jakarta"
+  },
+  {
+    "photo": "assets/edutorium.jpg",
+    "alt": "Bagian depan Edutorium UMS",
+    "cap": "Edutorium UMS"
+  },
+  {
+    "photo": "assets/pantai.jpg",
+    "alt": "Pelari di tepi pantai Ancol, Jakarta Utara",
+    "cap": "Lari di Pantai Ancol, Jakarta"
+  }
+];
+const gt=$("#gt");
+gt.innerHTML=GAL.map(g=>'<figure class="gs"><img loading="lazy" src="'+g.photo+'" alt="'+esc(g.alt)+'" draggable="false" decoding="async"><figcaption>'+esc(g.cap)+'</figcaption></figure>').join("");
+$("#gd").innerHTML=GAL.map((g,i)=>`<button aria-label="Foto ${i+1}" data-i="${i}"></button>`).join("");
+const gi=()=>{const c=gt.scrollLeft+gt.clientWidth/2;let b=0,m=1e9;[...gt.children].forEach((e,i)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(d<m){m=d;b=i}});return b};
+const go=i=>{i=Math.max(0,Math.min(GAL.length-1,i));const e=gt.children[i];gt.scrollTo({left:e.offsetLeft+e.offsetWidth/2-gt.clientWidth/2,behavior:RM?"auto":"smooth"})};
+const gu=()=>{const c=gi();$$("#gd button").forEach((b,i)=>b.setAttribute("aria-current",i===c))};
+gt.addEventListener("scroll",gu,{passive:true});$("#gp").onclick=()=>go(gi()-1);$("#gx").onclick=()=>go(gi()+1);
+$$("#gd button").forEach(b=>b.onclick=()=>go(+b.dataset.i));
+gt.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){e.preventDefault();go(gi()-1)}if(e.key==="ArrowRight"){e.preventDefault();go(gi()+1)}});
+let gx=null,g0=0;
+gt.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;gx=e.clientX;g0=gt.scrollLeft;gt.classList.add("dr");gt.setPointerCapture(e.pointerId)});
+gt.addEventListener("pointermove",e=>{if(gx!==null)gt.scrollLeft=g0-(e.clientX-gx)});
+["pointerup","pointercancel"].forEach(t=>gt.addEventListener(t,()=>{if(gx===null)return;gx=null;gt.classList.remove("dr");go(gi())}));
+gu();
+let ap=!RM,tm=null,hov=false,last=-1;
+const gdd=$("#gd"),gz=$("#gz");
+const gset=()=>{gz.innerHTML=ap?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>':'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';gz.setAttribute("aria-label",ap?"Jeda gerak otomatis":"Putar gerak otomatis");gz.setAttribute("aria-pressed",!ap)};
+function sched(){clearTimeout(tm);gdd.classList.remove("run");void gdd.offsetWidth;if(ap&&!hov&&!document.hidden){gdd.classList.add("run");tm=setTimeout(tick,4000)}}
+function tick(){if(gt.offsetParent===null||document.hidden||hov){tm=setTimeout(tick,1000);return}const c=gi();go(c>=GAL.length-1?0:c+1);tm=setTimeout(()=>{if(gi()===c)sched()},900)}
+gt.addEventListener("scroll",()=>{const c=gi();if(c!==last){last=c;sched()}},{passive:true});
+const gw=gt.parentElement;
+gw.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse"){hov=true;sched()}});gw.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"){hov=false;sched()}});
+gw.addEventListener("focusin",()=>{hov=true;sched()});gw.addEventListener("focusout",()=>{hov=false;sched()});
+gt.addEventListener("touchstart",()=>{hov=true;sched()},{passive:true});gt.addEventListener("touchend",()=>setTimeout(()=>{hov=false;sched()},2500),{passive:true});
+document.addEventListener("visibilitychange",sched);
+gz.onclick=()=>{ap=!ap;gset();sched()};
+gset();sched();
+</script>
+<script>
+document.body.insertAdjacentHTML("beforeend",`<button id="cf" class="cfab" aria-label="Buka asisten Restify" aria-expanded="false" aria-controls="cp"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></button><div id="cp" class="cpan" hidden role="dialog" aria-label="Asisten Restify"><div class="ch"><div><b>Asisten Restify</b><small>AI lokal · Panduan fitur</small></div><button id="cx" type="button" aria-label="Tutup chat">×</button></div><div id="cl" role="log" aria-live="polite"></div><div id="cq"></div><form id="cfm"><input id="ci" maxlength="300" placeholder="Tanya tentang fitur Restify" autocomplete="off" aria-label="Pesan"><button class="btn">Kirim</button></form></div>`);
+const CL=$("#cl");
+const add=(t,w)=>{const d=document.createElement("div");d.className="cm "+w;d.textContent=t;CL.appendChild(d);CL.scrollTop=CL.scrollHeight;return d};
+function send(q){
+ q=q.trim();
+ if(!q)return;
+ add(q,"me");
+ add(restifyHelp(q),"bot");
+}
+$("#cq").innerHTML=["Cara isi Catatan?","Ubah target tidur","Apa itu streak?","Unduh data"].map(t=>`<button type="button">${t}</button>`).join("");
+$$("#cq button").forEach(b=>b.onclick=()=>send(b.textContent));
+$("#cfm").onsubmit=e=>{e.preventDefault();const i=$("#ci");send(i.value);i.value=""};
+function chatT(o){const p=$("#cp");p.hidden=!o;$("#cf").setAttribute("aria-expanded",o);if(o){if(!CL.children.length)add("Halo! Aku bisa membantu kamu memakai fitur Restify. Mau mulai dari mana?","bot");$("#ci").focus()}}
+$("#cf").onclick=()=>chatT($("#cp").hidden);$("#cx").onclick=()=>{chatT(false);$("#cf").focus()};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#cp").hidden)chatT(false)});
+updateNF();
+</script>
+<script>
+/* animasi responsif */
+const sp=document.createElement("div");sp.id="sp";document.body.prepend(sp);
+const nvv=$("nav");nvv.insertAdjacentHTML("afterbegin",'<i id="ni" aria-hidden="true"></i>');
+$$("nav li").forEach((l,i)=>l.style.setProperty("--k",i));
+function moveNi(){const a=$("nav a[aria-current=page]"),i=$("#ni");if(!a||innerWidth<=1040){i.style.opacity=0;return}const r=a.getBoundingClientRect(),n=nvv.getBoundingClientRect();i.style.opacity=1;i.style.left=r.left-n.left+"px";i.style.top=r.top-n.top+"px";i.style.width=r.width+"px";i.style.height=r.height+"px"}
+const onS=()=>{const m=document.documentElement.scrollHeight-innerHeight;sp.style.transform=`scaleX(${m>0?Math.min(1,scrollY/m):0})`;$("header").classList.toggle("sm",scrollY>40)};
+addEventListener("scroll",onS,{passive:true});addEventListener("resize",()=>{onS();moveNi()});
+const _enh=enh;enh=function(){_enh();onS();requestAnimationFrame(moveNi)};
+document.fonts&&document.fonts.ready.then(moveNi);onS();moveNi();
+document.addEventListener("pointerdown",e=>{const b=e.target.closest(".btn");if(!b||RM)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),x=document.createElement("span");x.className="rp";x.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(x);setTimeout(()=>x.remove(),650)});
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{threshold:.1});
+$$(".view .sec,footer .fw>div").forEach(e=>{e.classList.add("rv");io.observe(e)});
+</script>
+<script src="bacaan.js"></script><script>
+boot();
+
+
+</script>
+</body>
+</html>
